@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bài 27: HAI ĐƯỜNG THẲNG VUÔNG GÓC - Học liệu 3D Toán 4</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&display=swap');
+
+  :root {
+    --sky-1: #0369a1;
+    --sky-2: #0284c7;
+    --sky-3: #0ea5e9;
+    --gold: #fde047;
+    --amber: #f59e0b;
+    --emerald: #10b981;
+    --rose: #f43f5e;
+    --ink: #0f172a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+
+  body {
+    background: radial-gradient(circle at 50% 10%, #0284c7 0%, #0f172a 72%, #040814 100%);
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .starfield {
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(2px 2px at 12% 18%, #fff, transparent),
+      radial-gradient(2.5px 2.5px at 35% 32%, #fde047, transparent),
+      radial-gradient(2px 2px at 62% 15%, #7dd3fc, transparent),
+      radial-gradient(3px 3px at 84% 28%, #fff, transparent),
+      radial-gradient(2px 2px at 25% 74%, #fde047, transparent),
+      radial-gradient(2.5px 2.5px at 76% 80%, #86efac, transparent);
+    opacity: 0.72;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ==================== HEADER & 4 TEAMS ==================== */
+  header {
+    position: relative;
+    z-index: 20;
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 3px solid var(--gold);
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, #fde047, #f59e0b);
+    color: var(--ink);
+    border: 2px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 900;
+    box-shadow: 0 4px 0 #b45309;
+    transform: rotate(-3deg);
+  }
+
+  .brand-info h1 {
+    font-size: 1.14rem;
+    font-weight: 900;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .brand-info p {
+    font-size: 0.78rem;
+    color: #bae6fd;
+    font-weight: 600;
+  }
+
+  .teams-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .team-box {
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .team-box.active {
+    border-color: var(--gold);
+    background: rgba(16, 185, 129, 0.28);
+    box-shadow: 0 0 16px rgba(253, 224, 71, 0.45);
+    transform: translateY(-2px);
+  }
+
+  .team-input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed rgba(255,255,255,0.45);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.84rem;
+    width: 82px;
+    text-align: center;
+    outline: none;
+  }
+
+  .team-score-val {
+    font-weight: 900;
+    color: var(--gold);
+    font-size: 1.05rem;
+    min-width: 26px;
+    text-align: center;
+  }
+
+  .sc-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 900;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+
+  .sc-plus { background: var(--emerald); color: #022c22; }
+  .sc-minus { background: rgba(255,255,255,0.22); color: #fff; }
+
+  .top-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .act-top-btn {
+    background: rgba(255,255,255,0.14);
+    border: 1.5px solid rgba(255,255,255,0.3);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .act-top-btn:hover { background: rgba(255,255,255,0.24); }
+
+  /* ==================== 3D WORLD STAGE ==================== */
+  main {
+    position: relative;
+    z-index: 5;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 18px 28px;
+    perspective: 1300px;
+  }
+
+  .stage-banner {
+    background: linear-gradient(90deg, rgba(253,224,71,0.2), rgba(14,165,233,0.4), rgba(253,224,71,0.2));
+    border: 2px solid var(--gold);
+    border-radius: 999px;
+    padding: 7px 24px;
+    font-weight: 800;
+    font-size: 0.94rem;
+    color: #fef08a;
+    margin-bottom: 16px;
+    text-align: center;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+  }
+
+  .board-3d-world {
+    width: 100%;
+    max-width: 1250px;
+    min-height: 460px;
+    background: linear-gradient(155deg, #38bdf8 0%, #0284c7 45%, #1d4ed8 85%, #1e3a8a 100%);
+    border: 8px solid #fde047;
+    border-radius: 36px;
+    box-shadow:
+      0 22px 0 #172554,
+      0 38px 65px rgba(0, 0, 0, 0.68),
+      inset 0 0 48px rgba(255, 255, 255, 0.25);
+    transform: rotateX(10deg);
+    transform-style: preserve-3d;
+    position: relative;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transition: transform 0.35s ease;
+  }
+
+  .board-3d-world:hover { transform: rotateX(6deg); }
+
+  .active-team-tag {
+    position: absolute;
+    top: 14px;
+    left: 22px;
+    z-index: 6;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    padding: 6px 15px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 0.85rem;
+    box-shadow: 0 5px 14px rgba(0,0,0,0.35);
+  }
+
+  .stations-5 {
+    position: relative;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    align-items: center;
+    margin-top: 16px;
+  }
+
+  .island-station {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .island-station:nth-child(odd) { transform: translateY(-22px); }
+  .island-station:nth-child(even) { transform: translateY(26px); }
+
+  .island-station:hover {
+    transform: translateY(-10px) scale(1.07) !important;
+  }
+
+  .island-3d-card {
+    width: 142px;
+    height: 142px;
+    border-radius: 30px;
+    border: 4px solid #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .isl-1 { background: linear-gradient(145deg, #fbbf24, #d97706); box-shadow: 0 11px 0 #78350f, 0 20px 28px rgba(0,0,0,0.35); }
+  .isl-2 { background: linear-gradient(145deg, #34d399, #059669); box-shadow: 0 11px 0 #064e3b, 0 20px 28px rgba(0,0,0,0.35); }
+  .isl-3 { background: linear-gradient(145deg, #c084fc, #7e22ce); box-shadow: 0 11px 0 #3b0764, 0 20px 28px rgba(0,0,0,0.35); }
+  .isl-4 { background: linear-gradient(145deg, #fb7185, #e11d48); box-shadow: 0 11px 0 #881337, 0 20px 28px rgba(0,0,0,0.35); }
+  .isl-5 { background: linear-gradient(145deg, #22d3ee, #0284c7); box-shadow: 0 11px 0 #0c4a6e, 0 20px 28px rgba(0,0,0,0.35); }
+
+  .island-station.done .island-3d-card {
+    background: linear-gradient(145deg, #fde047, #eab308) !important;
+    box-shadow: 0 11px 0 #854d0e, 0 20px 30px rgba(234, 179, 8, 0.5) !important;
+  }
+
+  .isl-badge {
+    position: absolute;
+    top: -14px;
+    background: #0f172a;
+    color: var(--gold);
+    border: 2px solid var(--gold);
+    padding: 2px 12px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 900;
+  }
+
+  .isl-emoji {
+    font-size: 3.1rem;
+    filter: drop-shadow(0 5px 6px rgba(0,0,0,0.3));
+  }
+
+  .isl-dots {
+    display: flex;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .isl-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.45);
+    border: 1.5px solid #fff;
+  }
+
+  .isl-dot.ok {
+    background: #4ade80;
+    box-shadow: 0 0 8px #4ade80;
+  }
+
+  .isl-title {
+    margin-top: 14px;
+    background: #0f172a;
+    color: #fff;
+    border: 2px solid rgba(253, 224, 71, 0.6);
+    border-radius: 14px;
+    padding: 7px 11px;
+    font-weight: 800;
+    font-size: 0.82rem;
+    text-align: center;
+    max-width: 174px;
+    box-shadow: 0 5px 0 #020617;
+    line-height: 1.25;
+  }
+
+  .isl-sub {
+    font-size: 0.7rem;
+    color: var(--gold);
+    margin-top: 2px;
+    font-weight: 700;
+  }
+
+  /* ==================== MODAL WORKSPACE ==================== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 12, 28, 0.85);
+    backdrop-filter: blur(7px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal-card {
+    background: #fff;
+    color: var(--ink);
+    width: 100%;
+    max-width: 980px;
+    max-height: 92vh;
+    border-radius: 28px;
+    border: 5px solid var(--gold);
+    box-shadow: 0 25px 60px rgba(0,0,0,0.65);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .modal-head {
+    background: linear-gradient(135deg, #0f172a, #1d4ed8, #0284c7);
+    color: #fff;
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .sub-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .sub-tab {
+    background: rgba(255,255,255,0.16);
+    border: 2px solid rgba(255,255,255,0.35);
+    color: #fff;
+    padding: 6px 13px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 0.86rem;
+    cursor: pointer;
+  }
+
+  .sub-tab.active {
+    background: var(--gold);
+    color: var(--ink);
+    border-color: #fff;
+  }
+
+  .btn-close {
+    background: var(--rose);
+    color: #fff;
+    border: none;
+    width: 35px;
+    height: 35px;
+    border-radius: 11px;
+    font-size: 1.15rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .modal-body {
+    padding: 20px 26px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .q-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .q-badge {
+    background: #e0f2fe;
+    color: #0369a1;
+    padding: 5px 12px;
+    border-radius: 9px;
+    font-weight: 800;
+    font-size: 0.86rem;
+  }
+
+  .q-text {
+    background: #f0f9ff;
+    border-left: 6px solid #0284c7;
+    padding: 14px 18px;
+    border-radius: 15px;
+    font-size: 1.14rem;
+    font-weight: 800;
+    line-height: 1.5;
+    margin-bottom: 18px;
+    color: var(--ink);
+  }
+
+  /* 3D Kite / Perpendicular Lab */
+  .lab-3d-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    border-radius: 20px;
+    padding: 16px;
+  }
+
+  .kite-stage-3d {
+    width: 380px;
+    max-width: 100%;
+    height: 255px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #7dd3fc 0%, #e0f2fe 65%, #bbf7d0 65%, #4ade80 100%);
+    border: 3px solid #0284c7;
+    perspective: 750px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .kite-cross-3d {
+    width: 180px;
+    height: 180px;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(18deg) rotateY(-14deg);
+    transition: transform 0.35s ease;
+  }
+
+  .bamboo-stick-v {
+    position: absolute;
+    left: 50%;
+    top: 10px;
+    width: 8px;
+    height: 160px;
+    margin-left: -4px;
+    background: linear-gradient(90deg, #d97706, #fbbf24, #b45309);
+    border-radius: 6px;
+  }
+
+  .bamboo-stick-h {
+    position: absolute;
+    top: 42%;
+    left: 10px;
+    width: 160px;
+    height: 8px;
+    margin-top: -4px;
+    background: linear-gradient(180deg, #d97706, #fbbf24, #b45309);
+    border-radius: 6px;
+    transition: transform 0.35s ease;
+  }
+
+  .right-angle-mark {
+    position: absolute;
+    top: calc(42% - 14px);
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    border-right: 3px solid #ef4444;
+    border-top: 3px solid #ef4444;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .right-angle-mark.show { opacity: 1; }
+
+  .chips-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .choice-chip {
+    padding: 10px 16px;
+    border-radius: 13px;
+    border: 2.5px solid #cbd5e1;
+    background: #fff;
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .choice-chip:hover { border-color: #0284c7; background: #e0f2fe; }
+  .choice-chip.selected { border-color: #2563eb; background: #dbeafe; color: #1e40af; }
+  .choice-chip.correct { border-color: #10b981 !important; background: #d1fae5 !important; color: #065f46 !important; }
+  .choice-chip.wrong { border-color: #ef4444 !important; background: #fee2e2 !important; color: #991b1b !important; }
+
+  .feedback-msg {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-weight: 800;
+    display: none;
+  }
+
+  .feedback-msg.show { display: block; }
+  .feedback-msg.ok { background: #d1fae5; color: #065f46; border: 2px solid #10b981; }
+  .feedback-msg.err { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+
+  .sol-box {
+    margin-top: 12px;
+    background: #fffbeb;
+    border: 2px solid #f59e0b;
+    border-radius: 15px;
+    padding: 14px 18px;
+    display: none;
+    line-height: 1.6;
+  }
+
+  .sol-box.show { display: block; }
+
+  .modal-foot {
+    background: #f1f5f9;
+    border-top: 2px solid #e2e8f0;
+    padding: 13px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .btn-m {
+    border: none;
+    padding: 10px 18px;
+    border-radius: 13px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  .btn-chk { background: #10b981; color: #fff; box-shadow: 0 4px 0 #047857; }
+  .btn-tip { background: #0284c7; color: #fff; box-shadow: 0 4px 0 #1e3a8a; }
+  .btn-pt { background: #f59e0b; color: #fff; box-shadow: 0 4px 0 #b45309; }
+
+  .podium-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 13, 34, 0.94);
+    z-index: 200;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+  }
+
+  .podium-modal.open { display: flex; }
+
+  .podium-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 24px 0;
+  }
+
+  .podium-box {
+    background: linear-gradient(180deg, #1e3a8a, #0f172a);
+    border: 3px solid var(--gold);
+    border-radius: 20px;
+    padding: 18px 24px;
+    min-width: 165px;
+  }
+
+  @media (max-width: 960px) {
+    .stations-5 { grid-template-columns: repeat(2, 1fr); gap: 22px; }
+    .island-station:nth-child(odd), .island-station:nth-child(even) { transform: none; }
+    .board-3d-world { transform: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="starfield"></div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">📐</div>
+      <div class="brand-info">
+        <h1>Bài 27: Hai Đường Thẳng Vuông Góc</h1>
+        <p>Học liệu 3D tương tác • Toán Lớp 4 (Trang 91–92)</p>
+      </div>
+    </div>
+
+    <div class="teams-strip" id="teamsStrip"></div>
+
+    <div class="top-actions">
+      <button class="act-top-btn" onclick="toggleSound()" id="soundBtn">🔊 Âm thanh</button>
+      <button class="act-top-btn" onclick="openPodium()">🏆 Vinh danh</button>
+    </div>
+  </header>
+
+  <!-- 3D STAGE -->
+  <main>
+    <div class="stage-banner">
+      🪁 KHÁM PHÁ – HOẠT ĐỘNG – LUYỆN TẬP 3D: NHẬN DIỆN HAI ĐƯỜNG THẲNG VUÔNG GÓC TẠO BỐN GÓC VUÔNG
+    </div>
+
+    <div class="board-3d-world">
+      <div class="active-team-tag">
+        🪁 Đội đang thi đấu: <span id="activeTeamName" style="color:#fff; text-decoration:underline;">Đội 1</span>
+      </div>
+
+      <div class="stations-5" id="stations5"></div>
+    </div>
+  </main>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="modalTag" style="background:var(--gold); color:var(--ink); padding:4px 12px; border-radius:999px; font-weight:900; font-size:0.84rem;">KHÁM PHÁ</span>
+          <strong id="modalTitle" style="font-size:1.05rem;">Thanh tre làm diều &amp; Góc vuông</strong>
+        </div>
+
+        <div class="sub-tabs" id="subTabs"></div>
+
+        <button class="btn-close" onclick="closeModal()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="q-meta">
+          <span class="q-badge" id="qBadge">Khám phá 3D</span>
+          <span class="q-badge" id="qPtsBadge" style="background:#fef3c7; color:#b45309;">⭐ Thưởng: +1 điểm</span>
+        </div>
+
+        <div class="q-text" id="qText"></div>
+
+        <div id="labContainer"></div>
+
+        <div class="feedback-msg" id="feedbackMsg"></div>
+        <div class="sol-box" id="solBox"></div>
+      </div>
+
+      <div class="modal-foot">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-m btn-chk" onclick="checkAnswer()">✅ Kiểm tra</button>
+          <button class="btn-m btn-tip" onclick="toggleSol()">💡 Gợi ý &amp; Giải thích</button>
+        </div>
+        <button class="btn-m btn-pt" onclick="awardPt()">
+          🏅 Cộng điểm cho <span id="awardTeamLbl">Đội 1</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PODIUM -->
+  <div class="podium-modal" id="podiumModal">
+    <div style="font-size:4.2rem;">🏆📐🪁</div>
+    <h2 style="font-size:2rem; font-weight:900; color:var(--gold); margin-top:8px;">
+      TỔNG KẾT THI ĐUA BÀI 27: HAI ĐƯỜNG THẲNG VUÔNG GÓC
+    </h2>
+    <p style="color:#bae6fd; margin-top:4px;">Chúc mừng các đội đã hoàn thành xuất sắc nhiệm vụ học tập 3D!</p>
+    <div class="podium-row" id="podiumRow"></div>
+    <button class="btn-m btn-chk" onclick="closePodium()" style="padding:12px 26px;">↩ Quay lại bản đồ 3D</button>
+  </div>
+
+<script>
+/* ==================== AUDIO ==================== */
+let soundEnabled = true;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playNote(freq, type = 'triangle', dur = 0.15, delay = 0) {
+  if (!soundEnabled) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+  gain.gain.setValueAtTime(0.15, audioCtx.currentTime + delay);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(audioCtx.currentTime + delay);
+  osc.stop(audioCtx.currentTime + delay + dur);
+}
+
+const sfx = {
+  click: () => playNote(550, 'triangle', 0.1),
+  win: () => {
+    playNote(523.25, 'triangle', 0.13, 0);
+    playNote(659.25, 'triangle', 0.13, 0.11);
+    playNote(783.99, 'triangle', 0.13, 0.22);
+    playNote(1046.5, 'triangle', 0.24, 0.33);
+  },
+  fail: () => {
+    playNote(240, 'sawtooth', 0.18, 0);
+    playNote(180, 'sawtooth', 0.25, 0.15);
+  }
+};
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 Âm thanh' : '🔇 Tắt tiếng';
+}
+
+/* ==================== TEAMS ==================== */
+const teams = [
+  { name: 'Đội 1', score: 0 },
+  { name: 'Đội 2', score: 0 },
+  { name: 'Đội 3', score: 0 },
+  { name: 'Đội 4', score: 0 }
+];
+let activeTeam = 0;
+
+function renderTeams() {
+  const strip = document.getElementById('teamsStrip');
+  strip.innerHTML = '';
+  teams.forEach((t, i) => {
+    const box = document.createElement('div');
+    box.className = 'team-box' + (i === activeTeam ? ' active' : '');
+    box.onclick = (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+      activeTeam = i;
+      sfx.click();
+      renderTeams();
+    };
+    box.innerHTML = `
+      <input class="team-input" value="${t.name}" onchange="teams[${i}].name=this.value.trim()||'Đội ${i+1}';renderTeams()" />
+      <button class="sc-btn sc-minus" onclick="changeScore(${i},-1)">-</button>
+      <span class="team-score-val">${t.score}</span>
+      <button class="sc-btn sc-plus" onclick="changeScore(${i},1)">+</button>
+    `;
+    strip.appendChild(box);
+  });
+  document.getElementById('activeTeamName').textContent = teams[activeTeam].name;
+  document.getElementById('awardTeamLbl').textContent = teams[activeTeam].name;
+}
+
+function changeScore(i, delta) {
+  teams[i].score = Math.max(0, teams[i].score + delta);
+  if (delta > 0) sfx.win(); else sfx.click();
+  renderTeams();
+}
+
+/* ==================== STATIONS (TRANG 91 - 92) ==================== */
+const stations = [
+  {
+    id: 1,
+    tag: 'KHÁM PHÁ',
+    name: 'Thanh Tre Làm Diều & OM, ON',
+    sub: 'Trang 91 • Khám phá',
+    icon: '🪁',
+    theme: 'isl-1',
+    tasks: [
+      {
+        title: 'Khám phá 3D',
+        typeLabel: 'Khám phá 3D • Cạnh AB & AD, Đường thẳng OM & ON',
+        points: 1,
+        mode: 'explore_perp',
+        prompt: 'Quan sát mô hình 3D khung diều & hai đường thẳng OM, ON vuông góc với nhau tạo thành bốn góc vuông có chung đỉnh O:',
+        solution: '• Kéo dài hai cạnh <b>AB</b> và <b>AD</b> của hình chữ nhật ABCD ta được <b>hai đường thẳng vuông góc với nhau</b>.<br>• Hai đường thẳng <b>OM</b> và <b>ON</b> vuông góc với nhau tạo thành <b>bốn góc vuông có chung đỉnh O</b>.<br>• Ta thường dùng <b>ê ke</b> để kiểm tra hoặc vẽ hai đường thẳng vuông góc với nhau.'
+      }
+    ]
+  },
+  {
+    id: 2,
+    tag: 'HOẠT ĐỘNG 1',
+    name: 'Kiểm Tra Vuông Góc Bằng Ê Ke',
+    sub: 'Bài 1a & 1b (Trang 91)',
+    icon: '📏',
+    theme: 'isl-2',
+    tasks: [
+      {
+        title: 'Bài 1a (Hình bên trái)',
+        typeLabel: 'Hoạt động 1a • Kiểm tra vuông góc',
+        points: 1,
+        mode: 'single',
+        prompt: 'Dùng ê ke kiểm tra hình 1a: Hai đường thẳng có vuông góc với nhau hay không?',
+        choices: ['Có vuông góc với nhau', 'Không vuông góc với nhau'],
+        correctOne: 'Có vuông góc với nhau',
+        solution: 'Đặt đỉnh góc vuông của ê ke trùng với giao điểm của hai đường thẳng ở hình 1a, hai cạnh góc vuông của ê ke trùng khít với hai đường thẳng → <b>Có vuông góc với nhau</b>.'
+      },
+      {
+        title: 'Bài 1b (Đường thẳng NP & M...)',
+        typeLabel: 'Hoạt động 1b • Kiểm tra vuông góc',
+        points: 1,
+        mode: 'single',
+        prompt: 'Dùng ê ke kiểm tra hình 1b (giao điểm tại N): Hai đường thẳng có vuông góc với nhau hay không?',
+        choices: ['Có vuông góc với nhau', 'Không vuông góc với nhau'],
+        correctOne: 'Có vuông góc với nhau',
+        solution: 'Đặt đỉnh góc vuông của ê ke vào đỉnh <b>N</b> ở hình 1b thấy hai đường thẳng cắt nhau tạo thành các góc vuông → <b>Có vuông góc với nhau</b>.'
+      }
+    ]
+  },
+  {
+    id: 3,
+    tag: 'HOẠT ĐỘNG 2 & 3',
+    name: 'Cặp Đoạn Thẳng & Cối Xay Gió',
+    sub: 'Bài 2 & Bài 3 Hoạt động (Trang 92)',
+    icon: '🌬️',
+    theme: 'isl-3',
+    tasks: [
+      {
+        title: 'Bài 2 (Cặp đoạn thẳng)',
+        typeLabel: 'Hoạt động 2 • Hình tứ giác ABCE / BEDC',
+        points: 1,
+        mode: 'multi',
+        prompt: 'Dùng ê ke kiểm tra góc vuông rồi chọn các cặp đoạn thẳng vuông góc với nhau trong hình:',
+        choices: ['BA và AE', 'AE và ED', 'ED và DC', 'BC và CD'],
+        correctSet: ['AE và ED', 'ED và DC'],
+        solution: 'Kiểm tra bằng ê ke trên hình vẽ: đoạn thẳng <b>AE</b> vuông góc với đoạn thẳng <b>ED</b>; đoạn thẳng <b>ED</b> vuông góc với đoạn thẳng <b>DC</b>.'
+      },
+      {
+        title: 'Bài 3 (Tranh cối xay gió)',
+        typeLabel: 'Hoạt động 3 • Bức tranh của Mai',
+        points: 1,
+        mode: 'single',
+        prompt: 'Mai vừa vẽ bức tranh cối xay gió trên cánh đồng. Hãy chọn hình ảnh hai đường thẳng vuông góc có trong bức tranh:',
+        choices: [
+          'Hai cánh quạt chéo nhau cắt nhau tạo góc vuông tại tâm cánh quạt',
+          'Đàn gà đang mổ thóc trên bãi cỏ',
+          'Những đám mây trên bầu trời xanh',
+          'Những chiếc cây nhỏ bên sườn đồi'
+        ],
+        correctOne: 'Hai cánh quạt chéo nhau cắt nhau tạo góc vuông tại tâm cánh quạt',
+        solution: 'Trong bức tranh cối xay gió của Mai, <b>hai thanh cánh quạt cắt nhau tại tâm</b> tạo thành các góc vuông (hai đường thẳng vuông góc với nhau).'
+      }
+    ]
+  },
+  {
+    id: 4,
+    tag: 'LUYỆN TẬP 1',
+    name: 'Góc Vuông Quanh Em',
+    sub: 'Bài 1 Luyện tập (Trang 92)',
+    icon: '🏫',
+    theme: 'isl-4',
+    tasks: [
+      {
+        title: 'Bài 1 (Xung quanh em)',
+        typeLabel: 'Luyện tập 1 • Liên hệ thực tế',
+        points: 1,
+        mode: 'single',
+        prompt: 'Chọn hình ảnh đúng về hai đường thẳng vuông góc ở xung quanh em:',
+        choices: [
+          'Hai mép liền kề của bảng lớp, quyển sách hoặc mặt bàn hình chữ nhật',
+          'Hai thanh ray đường sắt song song không cắt nhau',
+          'Hai đường thẳng cắt nhau tạo thành góc nhọn',
+          'Đường dốc nghiêng thoải trên đồi'
+        ],
+        correctOne: 'Hai mép liền kề của bảng lớp, quyển sách hoặc mặt bàn hình chữ nhật',
+        solution: 'Ở xung quanh ta có nhiều hình ảnh hai đường thẳng vuông góc như: <b>hai mép liền kề của bảng lớp, cửa sổ, quyển sách, mặt bàn hình chữ nhật</b> hoặc <b>khung cửa</b>.'
+      }
+    ]
+  },
+  {
+    id: 5,
+    tag: 'LUYỆN TẬP 2',
+    name: 'Tứ Giác ABCD Vuông Tại A & D',
+    sub: 'Bài 2a & 2b Luyện tập (Trang 92)',
+    icon: '📐',
+    theme: 'isl-5',
+    tasks: [
+      {
+        title: 'Bài 2a (Cạnh vuông góc)',
+        typeLabel: 'Luyện tập 2a • Cặp cạnh vuông góc',
+        points: 1,
+        mode: 'multi',
+        prompt: 'Cho hình tứ giác ABCD có góc đỉnh A và góc đỉnh D là các góc vuông. Chọn các cặp cạnh vuông góc với nhau:',
+        choices: ['AB và AD', 'DA và DC', 'BA và BC', 'CB và CD'],
+        correctSet: ['AB và AD', 'DA và DC'],
+        solution: 'Vì góc đỉnh A là góc vuông nên cạnh <b>AB</b> vuông góc với cạnh <b>AD</b>. Vì góc đỉnh D là góc vuông nên cạnh <b>DA</b> vuông góc với cạnh <b>DC</b>.'
+      },
+      {
+        title: 'Bài 2b (Cắt nhau không vuông góc)',
+        typeLabel: 'Luyện tập 2b • Cắt nhau nhưng không vuông góc',
+        points: 1,
+        mode: 'multi',
+        prompt: 'Trong hình tứ giác ABCD (vuông tại A và D), chọn các cặp cạnh cắt nhau mà KHÔNG vuông góc với nhau:',
+        choices: ['BA và BC', 'CB và CD', 'AB và AD', 'DA và DC'],
+        correctSet: ['BA và BC', 'CB và CD'],
+        solution: 'Cạnh <b>BA</b> và cạnh <b>BC</b> cắt nhau tại đỉnh B nhưng không tạo góc vuông; cạnh <b>CB</b> và cạnh <b>CD</b> cắt nhau tại đỉnh C nhưng không tạo góc vuông.'
+      }
+    ]
+  }
+];
+
+const doneMap = {};
+let curSt = 0;
+let curTk = 0;
+let chosenList = [];
+
+function renderMap() {
+  const wrap = document.getElementById('stations5');
+  wrap.innerHTML = '';
+
+  stations.forEach((st, sIdx) => {
+    const allDone = st.tasks.every((_, tIdx) => doneMap[`${sIdx}-${tIdx}`]);
+    const el = document.createElement('div');
+    el.className = 'island-station' + (allDone ? ' done' : '');
+    el.onclick = () => openStation(sIdx, 0);
+
+    const dots = st.tasks.map((_, tIdx) =>
+      `<span class="isl-dot ${doneMap[`${sIdx}-${tIdx}`] ? 'ok' : ''}"></span>`
+    ).join('');
+
+    el.innerHTML = `
+      <div class="island-3d-card ${st.theme}">
+        <span class="isl-badge">${st.tag}</span>
+        <div class="isl-emoji">${allDone ? '🌟' : st.icon}</div>
+        <div class="isl-dots">${dots}</div>
+      </div>
+      <div class="isl-title">
+        ${st.name}
+        <div class="isl-sub">${st.sub}</div>
+      </div>
+    `;
+    wrap.appendChild(el);
+  });
+}
+
+function openStation(sIdx, tIdx = 0) {
+  sfx.click();
+  curSt = sIdx;
+  curTk = tIdx;
+  chosenList = [];
+
+  const st = stations[sIdx];
+  const tk = st.tasks[tIdx];
+
+  document.getElementById('modalTag').textContent = st.tag;
+  document.getElementById('modalTitle').textContent = st.name;
+
+  const tabs = document.getElementById('subTabs');
+  tabs.innerHTML = '';
+  st.tasks.forEach((item, idx) => {
+    const b = document.createElement('button');
+    b.className = 'sub-tab' + (idx === tIdx ? ' active' : '');
+    b.textContent = `${item.title} ${doneMap[`${sIdx}-${idx}`] ? '✓' : ''}`;
+    b.onclick = () => openStation(sIdx, idx);
+    tabs.appendChild(b);
+  });
+
+  document.getElementById('qBadge').textContent = tk.typeLabel;
+  document.getElementById('qPtsBadge').textContent = `⭐ Thưởng: +${tk.points} điểm`;
+  document.getElementById('qText').textContent = tk.prompt;
+
+  const fb = document.getElementById('feedbackMsg');
+  fb.className = 'feedback-msg';
+  fb.textContent = '';
+
+  const sol = document.getElementById('solBox');
+  sol.className = 'sol-box';
+  sol.innerHTML = `<strong>💡 Giải thích chi tiết:</strong><br>${tk.solution}`;
+
+  buildLab(tk);
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  sfx.click();
+  document.getElementById('modalOverlay').classList.remove('open');
+  renderMap();
+}
+
+function buildLab(tk) {
+  const lab = document.getElementById('labContainer');
+  lab.innerHTML = '';
+
+  if (tk.mode === 'explore_perp') {
+    lab.innerHTML = `
+      <div class="lab-3d-panel">
+        <div class="kite-stage-3d">
+          <div class="kite-cross-3d" id="kiteCross3d">
+            <div class="bamboo-stick-v"></div>
+            <div class="bamboo-stick-h" id="bambooH"></div>
+            <div class="right-angle-mark" id="rightMark"></div>
+          </div>
+        </div>
+        <div style="flex:1; min-width:250px; display:flex; flex-direction:column; gap:10px;">
+          <button class="btn-m btn-tip" onclick="showRightAngle3D()">
+            📐 Hiển thị ký hiệu góc vuông trên khung 3D
+          </button>
+          <p id="perpHint" style="font-weight:700; color:#334155; line-height:1.5;">
+            Hai thanh tre (hoặc hai đường thẳng OM và ON) cắt nhau tạo thành 4 góc vuông chung đỉnh.
+          </p>
+        </div>
+      </div>
+    `;
+  } else {
+    const wrap = document.createElement('div');
+    wrap.className = 'chips-wrap';
+    tk.choices.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-chip';
+      btn.id = `cbtn-${idx}`;
+      btn.textContent = ch;
+      btn.onclick = () => {
+        sfx.click();
+        if (tk.mode === 'single') {
+          chosenList = [ch];
+          document.querySelectorAll('.choice-chip').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+        } else {
+          if (chosenList.includes(ch)) {
+            chosenList = chosenList.filter(x => x !== ch);
+            btn.classList.remove('selected');
+          } else {
+            chosenList.push(ch);
+            btn.classList.add('selected');
+          }
+        }
+      };
+      wrap.appendChild(btn);
+    });
+    lab.appendChild(wrap);
+  }
+}
+
+function showRightAngle3D() {
+  sfx.click();
+  document.getElementById('rightMark').classList.add('show');
+  document.getElementById('perpHint').innerHTML =
+    '<span style="color:#059669;">✔ Hai đường thẳng vuông góc với nhau tạo thành 4 góc vuông tại giao điểm!</span>';
+  doneMap[`${curSt}-${curTk}`] = true;
+}
+
+function checkAnswer() {
+  const tk = stations[curSt].tasks[curTk];
+  const fb = document.getElementById('feedbackMsg');
+  let ok = false;
+
+  if (tk.mode === 'explore_perp') {
+    ok = true;
+    showRightAngle3D();
+  } else if (tk.mode === 'single') {
+    if (chosenList.length === 0) {
+      fb.className = 'feedback-msg show err';
+      fb.textContent = '⚠️ Hãy chọn một đáp án trước khi kiểm tra!';
+      return;
+    }
+    tk.choices.forEach((ch, idx) => {
+      const btn = document.getElementById(`cbtn-${idx}`);
+      btn.classList.remove('correct', 'wrong');
+      if (ch === tk.correctOne) btn.classList.add('correct');
+      else if (chosenList.includes(ch)) btn.classList.add('wrong');
+    });
+    ok = (chosenList[0] === tk.correctOne);
+  } else if (tk.mode === 'multi') {
+    if (chosenList.length === 0) {
+      fb.className = 'feedback-msg show err';
+      fb.textContent = '⚠️ Hãy chọn các cặp cạnh / đoạn thẳng phù hợp trước khi kiểm tra!';
+      return;
+    }
+    tk.choices.forEach((ch, idx) => {
+      const btn = document.getElementById(`cbtn-${idx}`);
+      btn.classList.remove('correct', 'wrong');
+      const isRight = tk.correctSet.includes(ch);
+      const isPicked = chosenList.includes(ch);
+      if (isRight) btn.classList.add('correct');
+      else if (isPicked) btn.classList.add('wrong');
+    });
+    ok = (
+      chosenList.length === tk.correctSet.length &&
+      tk.correctSet.every(x => chosenList.includes(x))
+    );
+  }
+
+  if (ok) {
+    sfx.win();
+    doneMap[`${curSt}-${curTk}`] = true;
+    fb.className = 'feedback-msg show ok';
+    fb.innerHTML = `🎉 CHÍNH XÁC! Đội đã hoàn thành <b>${tk.title}</b> (+${tk.points} điểm). Bấm nút cộng điểm bên dưới để ghi điểm nhé!`;
+  } else {
+    sfx.fail();
+    fb.className = 'feedback-msg show err';
+    fb.innerHTML = '❌ Chưa đúng hẳn rồi! Các em thử kiểm tra lại bằng ê ke hoặc bấm <b>"Gợi ý & Giải thích"</b> nhé.';
+  }
+}
+
+function toggleSol() {
+  sfx.click();
+  document.getElementById('solBox').classList.toggle('show');
+}
+
+function awardPt() {
+  const tk = stations[curSt].tasks[curTk];
+  changeScore(activeTeam, tk.points);
+  doneMap[`${curSt}-${curTk}`] = true;
+  const fb = document.getElementById('feedbackMsg');
+  fb.className = 'feedback-msg show ok';
+  fb.innerHTML = `🏅 Đã cộng <b>+${tk.points} điểm</b> cho <b>${teams[activeTeam].name}</b>!`;
+}
+
+function openPodium() {
+  sfx.win();
+  const sorted = [...teams].sort((a, b) => b.score - a.score);
+  const medals = ['🥇 Hạng Nhất', '🥈 Hạng Nhì', '🥉 Hạng Ba', '🎖️ Khuyến khích'];
+  document.getElementById('podiumRow').innerHTML = sorted.map((t, i) => `
+    <div class="podium-box">
+      <div style="color:var(--gold); font-weight:900;">${medals[i]}</div>
+      <div style="font-size:1.25rem; font-weight:900; margin:8px 0;">${t.name}</div>
+      <div style="font-size:1.8rem; font-weight:900; color:#4ade80;">${t.score} điểm</div>
+    </div>
+  `).join('');
+  document.getElementById('podiumModal').classList.add('open');
+}
+
+function closePodium() {
+  sfx.click();
+  document.getElementById('podiumModal').classList.remove('open');
+}
+
+renderTeams();
+renderMap();
+</script>
+</body>
+</html>
