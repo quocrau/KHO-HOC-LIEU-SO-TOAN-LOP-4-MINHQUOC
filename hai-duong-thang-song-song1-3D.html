@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Hai đường thẳng song song 3D</title>
+<meta name="claude:search" content="Bài giảng 3D tương tác Toán lớp 4, Bài 29 Hai đường thẳng song song. Học sinh xoay mô hình, kéo dài đường thẳng để kiểm tra, trả lời bài tập và chơi trò thử thách nối toa tàu. Nền trời xanh, đường ray và tàu hoả. Interactive 3D geometry lesson on parallel lines.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Be+Vietnam+Pro:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<style>
+/* VOICE lớp học vui; IDEA chuyến tàu trên đường ray; PICTURE sân khấu 3D xoay được;
+   COLOUR xanh trời, trắng, đỏ ray tàu, vàng; TYPE Baloo 2 + Be Vietnam Pro;
+   LAYOUT mô hình bên trái, phiếu bài bên phải; điện thoại xếp dọc */
+:root{color-scheme:light;--ink:#10304a;--sky:#0b6fb8;--red:#d92f26;--sun:#ffc928}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#bfe6ff;color:var(--ink);font:17px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button{font:600 16px/1.25 "Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);min-height:46px;padding:8px 14px;border:2px solid #b9d3e6;border-radius:12px;background:#fff;cursor:pointer}
+button:hover{border-color:var(--sky)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1,h2{font-family:"Baloo 2","Be Vietnam Pro",system-ui,sans-serif;line-height:1.15;margin:0;text-wrap:balance}
+[hidden]{display:none!important}
+.app{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(330px,36%)}
+header{grid-column:1/-1;background:var(--sky);color:#fff;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:8px 16px}
+h1{font-size:25px;margin-right:auto}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button{border:0;background:transparent;color:#fff}
+nav button:hover{background:#09599a}
+nav button[aria-current=true]{background:var(--sun);color:var(--ink)}
+.stage{position:relative;min-height:320px;background:linear-gradient(#55b7f0,#d9f2ff 75%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px}
+#eke{background:var(--sun);border-color:var(--sun)}
+.panel{background:#fff;padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+h2{font-size:27px}
+.panel p{margin:0}
+#opts{display:grid;gap:8px}
+#opts button{text-align:left}
+#opts button[aria-pressed=true]{border-color:var(--sky);background:#e1f2ff}
+#opts button.ok{border-color:#16803c;background:#dcf7e3}
+#opts button.no{border-color:var(--red);background:#ffe6e3}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+#read{font:700 25px/1.2 "Baloo 2",system-ui,sans-serif;color:var(--red)}
+#fb{padding:12px 14px;border-radius:12px;background:#fff3c4}
+#fb.ok{background:#dcf7e3}#fb.no{background:#ffe6e3}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.main{background:var(--red)!important;border-color:var(--red)!important;color:#fff}
+.panel>*{flex-shrink:0}.foot{position:sticky;bottom:-20px;background:#fff;margin:auto 0 -20px;padding-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;z-index:1}
+@media(max-width:759px){html,body{height:auto}.app{height:auto;display:block}.stage{height:46vh}#full{display:none}.panel{overflow:visible}h1{font-size:22px}nav button{padding:8px 9px;font-size:15px}.tools button{padding:6px 10px;font-size:15px}}
+</style></head><body>
+<div class="app">
+<header><h1>Bài 29. Hai đường thẳng song song</h1><nav id="nav" aria-label="Các phần của bài"></nav></header>
+<section class="stage"><canvas id="cv" role="img" aria-label="Mô hình 3D, kéo để xoay"></canvas>
+<div class="tools"><button id="eke">Kéo dài</button><button id="front">Nhìn thẳng</button><button id="tilt">Nhìn nghiêng</button><button id="full">Toàn màn hình</button></div></section>
+<section class="panel">
+<h2 id="ti"></h2><p id="tx"></p>
+<div id="read" aria-live="polite"></div>
+<input type="range" id="sl" aria-label="Kéo để thay đổi mô hình">
+<div id="opts"></div>
+<div class="acts"><button id="chk" class="main">Kiểm tra</button><button id="ans">Xem đáp án</button></div>
+<p id="fb" aria-live="polite" hidden></p>
+<div class="foot"><button id="prev">Quay lại</button><span id="pos"></span><button id="next">Tiếp theo</button></div>
+</section></div>
+<script>{
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),R=Math.PI/180,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ---------- bộ dựng hình 3D nhỏ gọn, chạy không cần mạng ---------- */
+let W=0,H=0,S=1,SB=1,Z=1,yaw=-.4,pit=.25,ty=-.4,tp=.25,T=0,Q=[];
+const size=()=>{const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);SB=Math.min(W/8.2,(H-40)/5.9)};
+const ro=new ResizeObserver(size);ro.observe(cv);size();
+const rot=([x,y,z])=>{const c=Math.cos(yaw),s=Math.sin(yaw),X=c*x+s*z,Z=c*z-s*x,c2=Math.cos(pit),s2=Math.sin(pit);return[X,c2*y-s2*Z,s2*y+c2*Z]};
+const pr=p=>{const[x,y,z]=rot(p),k=13/(13-z);return[W/2+x*k*S,(H-44)/2+8-y*k*S,z,k]};
+const tone=(h,f)=>{const n=parseInt(h.slice(1),16);return'rgb('+[n>>16,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,v*f))|0)+')'};
+const face=(pts,col,o={})=>{const P=pts.map(pr);
+ if(!o.two){let a=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]});if(a>0)return}
+ const[a,b,c]=pts.map(rot),u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n)||1;
+ let f=.78+.3*(-.35*n[0]+.6*n[1]+.7*n[2])/l;if(o.flat)f=1;
+ Q.push({l:o.l??1,z:P.reduce((s,p)=>s+p[2],0)/P.length,d(){g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();if(o.hole){o.hole.map(pr).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()}g.globalAlpha=o.a??1;g.fillStyle=g.strokeStyle=tone(col,f);g.fill('evenodd');if(!o.a){g.lineWidth=.7;g.stroke()}g.globalAlpha=1}})};
+const hull=(F,B,col,o)=>{face(F,col,o);face([...B].reverse(),col,o);F.forEach((p,i)=>{const j=(i+1)%F.length;face([F[j],F[i],B[i],B[j]],col,o)})};
+const box=(x,y,z,w,h,d,col,o)=>{const r=z=>[[x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z]];hull(r(z+d/2),r(z-d/2),col,o)};
+/* thanh thẳng từ a đến b trong mặt phẳng hình */
+const bar=(a,b,col,o={})=>{const w=(o.w??.11)/2,z=o.z??.22,d=o.d??.06,L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*w,ny=(b[0]-a[0])/L*w;
+ const r=z=>[[a[0]-nx,a[1]-ny,z],[b[0]-nx,b[1]-ny,z],[b[0]+nx,b[1]+ny,z],[a[0]+nx,a[1]+ny,z]];
+ if(!o.ns)face(r(.02).map(p=>[p[0]+.08,p[1]-.1,.02]),'#3b2a14',{two:1,flat:1,a:.2,l:.5});
+ hull(r(z+d),r(z-d),col,{l:o.l??1})};
+const ball=(x,y,z,r,col,l=2)=>{const p=pr([x,y,z]),q=r*S*p[3];Q.push({l,z:p[2],d(){const G=g.createRadialGradient(p[0]-q*.35,p[1]-q*.4,q*.1,p[0],p[1],q);G.addColorStop(0,tone(col,1.35));G.addColorStop(1,tone(col,.75));g.fillStyle=G;g.beginPath();g.arc(p[0],p[1],q,0,7);g.fill()}})};
+const tag=(t,x,y,z=.4,s=.34,col='#10304a')=>{const p=pr([x,y,z]);Q.push({l:9,z:p[2],d(){g.font='700 '+Math.max(15,s*S)+'px "Baloo 2",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=5;g.lineJoin='round';g.strokeStyle='#fff';g.strokeText(t,p[0],p[1]);g.fillStyle=col;g.fillText(t,p[0],p[1])}})};
+const ring=(x,y,z,r,n=24)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n),z]);
+const board=()=>{box(0,0,-.16,7.3,4.8,.2,'#c98a4b',{l:0});box(0,0,-.05,6.9,4.4,.1,'#fff6df',{l:.2})};
+const post=(x,z,y0,y1,r0,r1,col,n=8,o)=>{const c=(y,r)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y,z-r*Math.sin(i*2*Math.PI/n)]),a=c(y0,r0),b=c(y1,r1);for(let i=0;i<n;i++){const j=(i+1)%n;face([a[i],a[j],b[j],b[i]],col,o)}if(r1>.02)face(b,col,o)};
+const at=(o,d,r)=>[o[0]+r*Math.cos(d*R),o[1]+r*Math.sin(d*R)];
+const sq=(o,a,s=1,r=.28)=>{const p=at(o,a,r),q=at(o,a+90*s,r),m=[p[0]+q[0]-o[0],p[1]+q[1]-o[1]];bar(p,m,'#d92f26',{w:.05,ns:1,l:3,z:.32,d:.02});bar(m,q,'#d92f26',{w:.05,ns:1,l:3,z:.32,d:.02})};
+const deg=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])/R;
+/* góc tại đỉnh v: ê ke áp một cạnh theo vp, cạnh kia quay về phía q */
+const cor=(v,p,q)=>({o:v,a:deg(v,p),s:(p[0]-v[0])*(q[1]-v[1])-(p[1]-v[1])*(q[0]-v[0])>0?1:-1});
+const BAM='#e0a82e',BLU='#1479c9',RED='#d92f26',GRN='#2c9a4b';
+const poly=(V,names,col=BLU)=>{names.split('').forEach((n,i,l)=>{bar(V[n],V[l[(i+1)%l.length]],col)});
+ const ks=names.split(''),cx=ks.reduce((s,n)=>s+V[n][0],0)/ks.length,cy=ks.reduce((s,n)=>s+V[n][1],0)/ks.length;
+ ks.forEach(n=>{const[x,y]=V[n],L=Math.hypot(x-cx,y-cy);ball(x,y,.25,.1,RED);tag(n,x+(x-cx)/L*.34,y+(y-cy)/L*.34)})};
+const cross=(o,a,b,r=2.2)=>{bar(at(o,a+180,r),at(o,a,r),BLU);bar(at(o,b+180,r*.85),at(o,b,r*.85),BAM,{z:.24});ball(...o,.28,.1,RED)};
+const gtree=(x,v,y,h)=>{post(x,-v,y,y+h*.4,.07,.06,'#8a5a2b',6,{l:1});post(x,-v,y+h*.25,y+h,.36,.01,'#3aa24f',8,{l:1.05})};
+const tree=(x,z,h)=>{post(x,z,-1.5,-1.5+h*.4,.07,.06,'#8a5a2b',6);post(x,z,-1.5+h*.25,-1.5+h,.38,.01,'#3aa24f',8)};
+/* ---------- nội dung bài ---------- */
+const gm=(p,y)=>[p[0],y,-p[1]];
+const gbar=(a,b,w,y,h,col,l)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*w/2,ny=(b[0]-a[0])/L*w/2,r=y=>[[a[0]-nx,a[1]-ny],[b[0]-nx,b[1]-ny],[b[0]+nx,b[1]+ny],[a[0]+nx,a[1]+ny]].map(p=>gm(p,y));hull(r(y+h),r(y),col,{l})};
+const meet=e=>{const[p,q]=e.a,[r,s]=e.b,u=[q[0]-p[0],q[1]-p[1]],v=[s[0]-r[0],s[1]-r[1]],d=u[0]*v[1]-u[1]*v[0];if(Math.abs(d)<.01*Math.hypot(...u)*Math.hypot(...v))return null;const t=((r[0]-p[0])*v[1]-(r[1]-p[1])*v[0])/d;return[p[0]+u[0]*t,p[1]+u[1]*t]};
+const extDraw=(e,k)=>{const I=meet(e),z=e.z??.34,ln=(a,b,w,c)=>e.g?gbar(a,b,w,e.y,.06,c,5):bar(a,b,c,{ns:1,z,w,d:.02,l:5});
+ for(const[p,q]of[e.a,e.b]){const m=[(p[0]+q[0])/2,(p[1]+q[1])/2],h=Math.hypot(q[0]-p[0],q[1]-p[1])/2,d=deg(p,q),r=h*(1-k)+k*(I?Math.min(14,Math.max(h+.9,Math.hypot(I[0]-m[0],I[1]-m[1])+.6)):h+2.2);ln(at(m,d+180,r),at(m,d,r),.07,'#f07b00')}
+ if(k<.85)return;const pt=(p,t,c)=>{const v=e.g?[p[0],e.y+.2,-p[1]]:[...p,z+.1];ball(...v,.14,c,6);tag(t,v[0],v[1]+.75,v[2],.32,c)};
+ if(I)pt(I,'Cắt nhau','#d92f26');else{const[p,q]=e.a,[r,s]=e.b,v=[s[0]-r[0],s[1]-r[1]],L=v[0]**2+v[1]**2;for(const t of[.2,.8]){const x=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],n=((x[0]-r[0])*v[0]+(x[1]-r[1])*v[1])/L;ln(x,[r[0]+v[0]*n,r[1]+v[1]*n],.06,'#16803c')}Q.push({l:10,z:0,d(){const x=W/2,y=H-112;g.font='700 22px "Baloo 2",system-ui,sans-serif';const w=g.measureText('Không cắt nhau: song song').width+32;g.fillStyle='#16803c';g.fillRect(x-w/2,y-20,w,40);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText('Không cắt nhau: song song',x,y)}})}};
+const RC={A:[-1.6,1],B:[1.6,1],C:[1.6,-1],D:[-1.6,-1]},SQ={M:[-1.4,1.4],N:[1.4,1.4],P:[1.4,-1.4],Q:[-1.4,-1.4]},TW={A:[-2.6,.8],M:[.9,.8],B:[2.6,.8],C:[2.6,-.8],N:[.9,-.8],D:[-2.6,-.8]},HS={A:[-1.2,.6],B:[0,1.8],C:[1.2,.6],D:[1.2,-1.2],E:[-1.2,-1.2]};
+const pa=(V,x,o)=>({a:[V[x[0]],V[x[1]]],b:[V[x[3]],V[x[4]]],...o}),O=[0,0],YN=[['Song song'],['Không song song']],st={sl:0,e:-1,ek:0};let G=null;
+const RY=-.45,r2=()=>[at([0,-.5],180+st.sl,4.2),at([0,-.5],st.sl,4.2)];
+const BOOK=(V,x)=>{x.split(' ').forEach(([a,b])=>bar(V[a],V[b],RED,{w:.15,z:.27}))};
+const ST={LL:[[-3.4,1.3],[3.4,1.3]],TP:[[-3.4,-1.3],[3.4,-1.3]],HM:[[-2.3,-2.2],[-2.3,2.2]],CV:[[.1,-2.2],[2.6,2.2]]};
+const LT={H:[[[0,0],[0,2]],[[1,0],[1,2]],[[0,1],[1,1]]],E:[[[0,0],[0,2]],[[0,0],[1,0]],[[0,1],[.85,1]],[[0,2],[1,2]]],V:[[[0,2],[.5,0]],[[.5,0],[1,2]]],L:[[[0,0],[0,2]],[[0,0],[1,0]]],N:[[[0,0],[0,2]],[[0,2],[1,0]],[[1,0],[1,2]]]},LX={H:-2.96,E:-1.66,V:-.36,L:.94,N:2.24};
+const ls=(c,i)=>LT[c][i].map(p=>[p[0]*.72+LX[c],p[1]-1]);
+const glines=()=>{const c=at(O,G.b+90,.65),d=at(O,G.b-90,.65),x=G.b+(G.m?st.sl:G.a);return[[at(c,G.b+180,2),at(c,G.b,2)],[at(d,x+180,2),at(d,x,2)]]};
+const steps=[
+{s:0,t:'Đường ray tàu hoả',x:'Kéo thanh trượt để xoay thanh ray màu đỏ phía trước. Khi hai thanh ray song song với nhau, tàu mới chạy được.',sl:[-10,10,7],look:[-.25,.55],bg:'air',
+ rd:v=>v==0?'Song song! Tàu chạy rồi!':'Hai thanh ray chưa song song',e:()=>[{a:[[-4.2,.5],[4.2,.5]],b:r2(),g:1,y:RY}],
+ d(){gbar([-4.4,0],[4.4,0],3.6,-1,.2,'#e2b45c',0);for(let x=-4;x<=4;x+=.8)gbar([x,-.95],[x,.95],.28,-.8,.12,'#6b4526',.5);
+  gbar([-4.2,.5],[4.2,.5],.12,-.68,.2,RED,1);const[p,q]=r2();gbar(p,q,.12,-.68,.2,RED,1.1);
+  for(const x of[-3.6,-2,1.2,3])gtree(x,1.5,-.8,1.2);
+  const ok=st.sl==0,X=ok&&!calm?(T*1.6)%11-5.5:ok?0:-3;[0,1,2].forEach(i=>{const x=X-i*1.5+1.5;if(Math.abs(x)>4.2||!ok&&i)return;
+   const c=i?'#1479c9':'#16a08a';box(x,.1,0,1.4,.85,.95,c,{l:2});box(x,.56,0,1.2,.1,.8,'#f4f6f8',{l:2.1});for(const u of[-.4,0,.4])face([[x+u-.14,.1,.49],[x+u+.14,.1,.49],[x+u+.14,.38,.49],[x+u-.14,.38,.49]],'#d8f1ff',{l:2.2});for(const u of[-.45,.45])ball(x+u,-.36,.5,.13,'#333333',2.3);if(!i)ball(x+.72,-.05,0,.1,'#ffc928',2.4)})}},
+{s:0,t:'Kéo dài hai cạnh AB và DC',x:'Kéo thanh trượt để kéo dài hai cạnh AB và DC của hình chữ nhật ABCD về hai phía.',sl:[0,100,0],rd:v=>v>=100?'Đường thẳng AB song song với đường thẳng DC':v?'Đang kéo dài về hai phía…':'Hình chữ nhật ABCD',
+ e:()=>[pa(RC,'AB DC')],d(){board();const k=st.sl/100*1.6;bar([-1.6-k,1],[1.6+k,1],RED,{z:.2});bar([-1.6-k,-1],[1.6+k,-1],RED,{z:.2});bar(RC.A,RC.D,BLU);bar(RC.B,RC.C,BLU);for(const n in RC){ball(...RC[n],.25,.09,RED);tag(n,RC[n][0],RC[n][1]*1.36)}}},
+{s:0,t:'Chúng có gặp nhau không?',x:'Bấm nút "Kéo dài" để kéo dài hai đường thẳng song song. Nếu kéo dài mãi, chúng có cắt nhau không?',op:[['Có, cắt nhau ở rất xa'],['Không bao giờ cắt nhau',1]],
+ ex:'Hai đường thẳng song song với nhau không bao giờ cắt nhau.',e:()=>[{a:[[-2,1.1],[2,1.1]],b:[[-2,-.9],[2,-.9]]}],d(){board();bar([-2,1.1],[2,1.1],BLU);bar([-2,-.9],[2,-.9],BLU)}},
+{s:1,t:'Bài 1a. Hình chữ nhật ABCD',x:'AB và DC là một cặp cạnh song song với nhau. Chọn tất cả các cặp cạnh song song có trong hình chữ nhật ABCD.',op:[['AB và DC',1],['AB và BC'],['AD và BC',1],['AD và DC']],multi:1,ex:'Hình chữ nhật ABCD có hai cặp cạnh song song: AB và DC; AD và BC.',
+ e:()=>['AB DC','AB BC','AD BC','AD DC'].map(x=>pa(RC,x)),d(){board();poly(RC,'ABCD')}},
+{s:1,t:'Bài 1b. Hình vuông MNPQ',x:'Chọn tất cả các cặp cạnh song song với nhau có trong hình vuông MNPQ.',op:[['MN và NP'],['MN và QP',1],['MQ và NP',1],['MQ và QP']],multi:1,ex:'Hình vuông MNPQ có hai cặp cạnh song song: MN và QP; MQ và NP.',
+ e:()=>['MN NP','MN QP','MQ NP','MQ QP'].map(x=>pa(SQ,x)),d(){board();poly(SQ,'MNPQ')}},
+{s:1,t:'Bài 2. Cạnh MN song song với…',x:'Các hình tứ giác AMND, MBCN, ABCD đều là hình chữ nhật. Cạnh MN song song với những cạnh nào?',op:[['AD',1],['AB'],['BC',1],['DC']],multi:1,ex:'Cạnh MN song song với cạnh AD (trong hình chữ nhật AMND) và cạnh BC (trong hình chữ nhật MBCN).',
+ e:()=>['MN AD','MN AB','MN BC','MN DC'].map(x=>pa(TW,x)),d(){board();poly(TW,'AMBCND');BOOK(TW,'MN')}},
+{s:1,t:'Bài 3. Tên lửa',x:'Quan sát tên lửa 3D. Những hình ảnh nào cho ta một cặp đường thẳng song song?',op:[['Hai cạnh dọc của cánh cửa',1],['Hai mép nghiêng của mũi tên lửa'],['Hai cạnh ngang của cánh cửa',1]],multi:1,look:[-.2,.1],bg:'space',ex:'Hai cạnh dọc của cánh cửa song song với nhau, hai cạnh ngang cũng vậy. Hai mép mũi tên lửa gặp nhau ở đỉnh nên không song song.',
+ e:()=>[{a:[[-.28,-.9],[-.28,-.05]],b:[[.28,-.9],[.28,-.05]],z:1},{a:[[-.28,-.05],[.28,-.05]],b:[[-.28,-.9],[.28,-.9]],z:1},{a:[[-.85,1.1],[0,2.3]],b:[[.85,1.1],[0,2.3]],z:1}],
+ d(){for(const s of[-1,1]){face([[s*.8,-1.1,0],[s*1.6,-1.5,0],[s*.8,.1,0]],'#ffb52e',{two:1,l:.5});post(s*.4,0,-1.65,-1.2,.34,.22,'#f1f3f5',12,{l:.6});const f=calm?.3:.3+Math.sin(T*14+s)*.08;face([[s*.4-.25,-1.65,0],[s*.4+.25,-1.65,0],[s*.4,-2.2-f,0]],'#ffd43b',{two:1,flat:1,l:.4})}
+  post(0,0,-1.2,.3,.85,.85,'#e05a2b',20,{l:1});post(0,0,.3,1.1,.85,.85,'#f4f4f2',20,{l:1.1});post(0,0,1.1,2.3,.85,.01,'#d92f26',20,{l:1.2});
+  ball(0,.68,.8,.27,'#ffb52e',2);ball(0,.68,.86,.19,'#5cc3f5',2.1);box(0,-.475,.85,.56,.85,.06,'#8a3214',{l:2});box(0,-.475,.88,.44,.73,.06,'#f2854f',{l:2.1});ball(.14,-.5,.93,.05,'#ffc928',2.2)}},
+{s:2,t:'Bài 1. Tìm quanh lớp học',x:'Xoay lớp học và chọn những hình ảnh về hai đường thẳng song song. Sau đó kể thêm đồ vật quanh em.',op:[['Hai mép dài của bảng',1],['Hai thanh chắn dọc của cửa sổ',1],['Hai mép dài của cờ đuôi nheo'],['Hai cạnh dọc của cánh cửa',1]],multi:1,look:[-.4,.18],ex:'Hai mép dài của bảng, hai thanh chắn dọc cửa sổ, hai cạnh dọc của cửa đều song song. Hai mép dài của cờ đuôi nheo gặp nhau ở đầu nhọn.',
+ e:()=>[{a:[[-1.3,1.12],[1.3,1.12]],b:[[-1.3,-.42],[1.3,-.42]]},{a:[[1.95,0],[1.95,1.5]],b:[[2.45,0],[2.45,1.5]]},{a:[[-3,2.05],[-1.6,1.68]],b:[[-3,1.3],[-1.6,1.68]]},{a:[[-2.97,-1.6],[-2.97,.8]],b:[[-2.02,-1.6],[-2.02,.8]]}],
+ d(){const f=(p,c,l)=>face(p,c,{two:1,l,flat:1});f([[-3.5,-1.6,-.1],[3.5,-1.6,-.1],[3.5,2.2,-.1],[-3.5,2.2,-.1]],'#ffe9b8',0);f([[-3.5,-1.6,2.4],[3.5,-1.6,2.4],[3.5,-1.6,-.1],[-3.5,-1.6,-.1]],'#d89a5c',.1);
+  box(0,.35,0,2.5,1.5,.12,'#1c6b4a',{l:1});bar([-1.3,-.42],[1.3,-.42],BAM,{ns:1,z:.1});bar([-1.3,1.12],[1.3,1.12],BAM,{ns:1,z:.1});bar([-1.27,-.42],[-1.27,1.12],BAM,{ns:1,z:.1});bar([1.27,-.42],[1.27,1.12],BAM,{ns:1,z:.1});
+  box(2.2,.75,0,1.5,1.5,.08,'#8fd8ff',{l:1});for(const[a,b]of[[[1.95,0],[1.95,1.5]],[[2.45,0],[2.45,1.5]]])bar(a,b,'#ffffff',{ns:1,z:.12});box(-2.5,-.4,0,.95,2.4,.1,'#a8622f',{l:1});ball(-2.15,-.45,.12,.07,'#ffc928');
+  f([[-3,2.05,.05],[-3,1.3,.05],[-1.6,1.68,.05]],RED,1.1);
+  for(const x of[-1.2,1.2]){box(x,-.85,1.4,1.5,.1,.7,'#e8b36a',{l:2});for(const u of[-.6,.6])box(x+u,-1.25,1.4,.1,.7,.5,'#b9773a',{l:1.8})}}},
+{s:2,t:'Bài 2. Đúng hay sai?',x:'Chọn những câu đúng (Đ). Câu nào sai (S) thì để trống.',op:[['a) Hai đoạn thẳng CD và AE song song với nhau.',1],['b) Hai đoạn thẳng AB và CD song song với nhau.'],['c) Hai đoạn thẳng AE và ED vuông góc với nhau.',1]],multi:1,ex:'a) Đ. b) S, vì kéo dài AB và CD thì chúng cắt nhau. c) Đ, vì AE và ED nằm theo đường kẻ dọc và đường kẻ ngang của ô vuông.',
+ e:()=>['CD AE','AB CD','AE ED'].map(x=>pa(HS,x)),d(){board();for(let i=-5;i<=5;i++)bar([i*.6,-2.1],[i*.6,2.1],'#c5d6e2',{w:.025,ns:1,z:.03,d:.005,l:.4});for(let i=-3;i<=3;i++)bar([-3.3,i*.6],[3.3,i*.6],'#c5d6e2',{w:.025,ns:1,z:.03,d:.005,l:.4});poly(HS,'ABCDE')}},
+{s:3,t:'Tìm đường đến trường',x:'Nhà Lan ở đường Hoa Sen. Trường của Lan ở trên con đường song song với đường Hoa Sen. Trường nằm ở đường nào?',op:[['Đường Hoa Mai'],['Đường Hoa Cúc',1],['Đường Cầu Vồng']],look:[-.15,.75],ex:'Đường Hoa Cúc song song với đường Hoa Sen. Đường Hoa Mai và đường Cầu Vồng đều cắt đường Hoa Sen.',
+ e:()=>['HM','TP','CV'].map(k=>({a:ST.LL,b:ST[k],g:1,y:-.3})),
+ d(){gbar([-3.7,0],[3.7,0],4.8,-.7,.2,'#8fd14f',0);for(const k of['HM','CV','LL','TP'])gbar(...ST[k],.5,-.49,.04,k=='LL'?'#e8746a':'#8b97a3',.5);
+  [[-.9,.2,'#ffc928'],[2.7,-.1,'#f2854f'],[-1.1,-.5,'#5cc3f5'],[-3.2,0,'#f6a5c0']].forEach(([x,v,c])=>{box(x,-.25,-v,.6,.5,.5,c,{l:1});post(x,-v,0,.4,.48,.01,RED,4,{l:1})});gtree(.4,.1,-.5,.8);gtree(3.2,.8,-.5,.8);
+  tag('Hoa Sen',-.8,-.3,-1.3,.28);tag('Hoa Cúc',-.8,-.3,1.3,.28);tag('Hoa Mai',-2.3,-.3,0,.28);tag('Cầu Vồng',1.35,-.3,0,.28)}},
+{s:3,t:'Chữ cái có nét song song',x:'Những chữ cái nào có hai nét thẳng song song với nhau?',op:[['H',1],['E',1],['V'],['L'],['N',1]],multi:1,ex:'Chữ H và chữ N có hai nét dọc song song. Chữ E có ba nét ngang song song.',
+ e:()=>[{a:ls('H',0),b:ls('H',1)},{a:ls('E',1),b:ls('E',3)},{a:ls('V',0),b:ls('V',1)},{a:ls('L',0),b:ls('L',1)},{a:ls('N',0),b:ls('N',2)}],
+ d(){board();Object.keys(LT).forEach((c,i)=>LT[c].forEach((_,k)=>bar(...ls(c,k),[RED,BLU,GRN,'#f07b00','#8a4fc4'][i],{w:.22,d:.14})))}},
+{s:4,t:'Thử thách nối toa tàu',game:1,x:'',e:()=>{const[a,b]=glines();return[{a,b}]},d(){board();const[a,b]=glines();bar(...a,BLU);bar(...b,BAM)}}];
+/* ---------- điều khiển ---------- */
+const secs=['Khám phá','Hoạt động','Luyện tập','Vận dụng','Thử thách'];let cur=0,sel=new Set(),shown=[];
+$('nav').innerHTML=secs.map((n,i)=>`<button data-i="${i}">${n}</button>`).join('');
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(steps.findIndex(s=>s.s==b.dataset.i))};
+let ac;const beep=ok=>{try{ac??=new AudioContext();(ok?[523,659,784]:[260,200]).forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*.12;o.frequency.value=f;o.type='triangle';v.gain.setValueAtTime(.15,t);v.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch{}};
+const fb=(t,c)=>{const f=$('fb');f.hidden=!t;f.textContent=t||'';f.className=c||''};
+const slider=c=>{$('sl').hidden=!c;if(c){[$('sl').min,$('sl').max]=c;$('sl').value=st.sl=c[2]}};
+const opts=l=>{shown=l||[];sel.clear();$('opts').innerHTML=shown.map((o,i)=>`<button data-i="${i}" aria-pressed="false">${o[0]}</button>`).join('')};
+function look(y,p){ty=y;tp=p}
+function go(i){cur=i;const s=steps[i];Object.assign(st,{e:-1,ek:0,done:0});[...$('nav').children].forEach((b,k)=>b.setAttribute('aria-current',k==s.s));
+ $('ti').textContent=s.t;$('tx').textContent=s.x;$('pos').textContent=(i+1)+' / '+steps.length;$('prev').disabled=!i;$('next').disabled=i==steps.length-1;
+ fb();slider(s.sl);opts(s.op);$('read').textContent=s.rd?s.rd(st.sl):'';$('chk').hidden=$('ans').hidden=!s.op;$('ans').textContent='Xem đáp án';$('chk').textContent='Kiểm tra';
+ if(s.look)look(...s.look);else{yaw=-.7;look(-.12,.1)}
+ if(s.game)start()}
+$('sl').oninput=()=>{if(steps[cur].game&&G.done)return;st.sl=+$('sl').value;const s=steps[cur];if(s.rd)$('read').textContent=s.rd(st.sl);if(cur==0&&st.sl==0){beep(1);fb('Hai thanh ray song song với nhau, không bao giờ cắt nhau. Bấm Kéo dài để kiểm tra lại.','ok')}else if(cur==0)fb();if(cur==1&&st.sl==100)fb('Kéo dài hai cạnh AB và DC của hình chữ nhật ABCD ta được hai đường thẳng song song với nhau.','ok')};
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b||st.done)return;const i=+b.dataset.i,s=steps[cur];if(s.game){pick(i);return}
+ if(!s.multi)sel.clear();sel.has(i)?sel.delete(i):sel.add(i);[...$('opts').children].forEach((c,k)=>{c.className='';c.setAttribute('aria-pressed',sel.has(k))});fb()};
+const reveal=()=>{[...$('opts').children].forEach((c,k)=>c.className=shown[k][1]?'ok':'');st.done=1};
+$('chk').onclick=()=>{const s=steps[cur];if(s.game)return check();if(st.done)return go(cur);if(!sel.size)return fb('Em hãy chọn câu trả lời trước nhé.');
+ const bad=[...sel].filter(i=>!shown[i][1]),miss=shown.filter((o,i)=>o[1]&&!sel.has(i)).length;
+ if(!bad.length&&!miss){reveal();beep(1);fb('Chính xác! '+s.ex,'ok');$('chk').textContent='Làm lại'}
+ else{beep(0);bad.forEach(i=>$('opts').children[i].className='no');fb(bad.length?'Có lựa chọn chưa đúng. Em thử bấm Kéo dài để kiểm tra lại nhé.':'Đúng rồi, nhưng còn thiếu. Em tìm tiếp nhé.','no')}};
+$('ans').onclick=()=>{const s=steps[cur];if(s.game)return start();reveal();fb(s.ex,'ok');$('chk').textContent='Làm lại'};
+$('eke').onclick=()=>{const s=steps[cur],l=s.e();if(s.game&&!G.done){if(st.e<0){if(G.help<1){fb('Em đã dùng hết 3 lượt kéo dài.');return}G.help--;hud()}}st.e=st.e+1>=l.length?(l.length>1?0:st.e<0?0:-1):st.e+1;st.ek=calm?1:0;s.look?look(...s.look):look(-.08,.06)};
+$('front').onclick=()=>look(0,0);$('tilt').onclick=()=>look(-.75,.4);
+$('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{fb('Trình duyệt không cho mở toàn màn hình ở đây. Thầy cô nhấn phím F11 nhé.')}};
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;ty=yaw=Math.max(-1.1,Math.min(1.1,yaw+(e.clientX-drag[0])*.008));tp=pit=Math.max(-.2,Math.min(.95,pit+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY]};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+/* ---------- trò chơi ---------- */
+const rnd=a=>a[Math.random()*a.length|0];
+function start(){G={n:0,score:0,help:3};round()}
+function hud(){$('read').textContent=`Câu ${G.n}/10. Số toa: ${G.score}. Lượt kéo dài: ${G.help}`}
+function round(){G.n++;G.done=0;G.end=0;G.m=G.n%3==0;G.b=rnd([0,8,15,-10,20,-18]);G.a=Math.random()<.5?0:rnd([-20,-16,-12,12,16,20]);Object.assign(st,{e:-1,done:0});look(0,0);
+ $('tx').textContent=G.m?'Xoay thanh vàng sao cho hai thanh song song với nhau, rồi bấm Kiểm tra.':'Quan sát thật kĩ: hai thanh này có song song với nhau không?';
+ slider(G.m?[-30,30,rnd([-26,-20,20,26])]:0);opts(G.m?[]:YN);$('chk').hidden=!G.m;$('chk').textContent='Kiểm tra';$('ans').hidden=false;$('ans').textContent='Chơi lại từ đầu';fb();hud()}
+function mark(ok,t){G.done=st.done=1;if(ok)G.score++;beep(ok);fb((ok?'Đúng rồi, nối thêm một toa tàu! ':'Chưa đúng. ')+t,ok?'ok':'no');hud();st.e=0;st.ek=calm?1:0;$('chk').hidden=false;$('chk').textContent=G.n<10?'Câu tiếp theo':'Xem kết quả'}
+function pick(i){if(G.done)return;const ok=(G.a==0)==(i==0);$('opts').children[i].className=ok?'ok':'no';mark(ok,G.a==0?'Hai thanh song song, kéo dài mãi cũng không cắt nhau.':'Kéo dài ra thì hai thanh cắt nhau, nên không song song.')}
+function check(){if(!G.done){const d=Math.abs(st.sl);if(d<=2)st.sl=0;return mark(d<=2,d>2?'Thanh vàng còn lệch '+d+'°.':'Hai thanh đã song song.')}
+ if(G.n<10)return round();if(G.end)return start();G.end=1;slider(0);opts([]);const s=G.score;$('tx').textContent='Kết quả: '+s+'/10 toa tàu.';fb(s>=9?'Danh hiệu: Trưởng tàu song song. Xuất sắc!':s>=7?'Danh hiệu: Lái tàu giỏi. Rất tốt!':s>=5?'Danh hiệu: Lái tàu tập sự. Cố thêm chút nữa nhé!':'Em hãy xem lại phần Khám phá rồi thử lại nhé!','ok');$('chk').textContent='Chơi lại';$('ans').hidden=true}
+/* ---------- vẽ ---------- */
+const deco=(x,y,s,c)=>{g.fillStyle=c;g.fillRect(x-s*1.35,y-s*.6,s*2.7,s*1.4);g.fillStyle='#e6f6ff';for(const u of[-.8,0,.8])g.fillRect(x+u*s-s*.25,y-s*.35,s*.5,s*.5);g.fillStyle='#333';for(const u of[-.75,.75]){g.beginPath();g.arc(x+u*s,y+s*.95,s*.3,0,7);g.fill()}};
+const frame=ms=>{T=ms/1000;const k=calm?1:.1;if(!drag){yaw+=(ty-yaw)*k;pit+=(tp-pit)*k}g.clearRect(0,0,W,H);{const e=st.e>=0&&steps[cur].e()[st.e],I=e&&meet(e);let z=1;if(I)z=Math.min(1,3.5/Math.max(3.5,Math.abs(I[0])),2.1/Math.max(2.1,Math.abs(I[1])+.3));Z+=(Math.max(.42,z)-Z)*(calm?1:.08);S=SB*Z}if(steps[cur].bg=='space'){g.fillStyle='#1b2350';g.fillRect(0,0,W,H);g.fillStyle='#ffe9a0';for(let i=0;i<70;i++){g.beginPath();g.arc(i*i*37%997/997*W,i*i*53%911/911*H,1+i%3*.8,0,7);g.fill()}g.fillStyle='#f5b942';g.beginPath();g.arc(W*.15,H*.18,24,0,7);g.fill()}else{
+ g.fillStyle='#ffffffb0';for(const[x,y,r]of[[.14,.2,30],[.19,.18,40],[.25,.2,28],[.76,.13,30],[.82,.11,42],[.88,.13,26]]){g.beginPath();g.ellipse(W*x,H*y,r*1.5,r*.7,0,0,7);g.fill()}
+ g.fillStyle='#8fd14f';g.beginPath();g.ellipse(W*.3,H*1.08,W*.7,H*.24,0,0,7);g.fill();g.fillStyle='#76bd3c';g.beginPath();g.ellipse(W*.85,H*1.1,W*.6,H*.23,0,0,7);g.fill();
+ }Q=[];const s=steps[cur];s.d();if(st.e>=0){st.ek+=(1-st.ek)*.06;const e=s.e()[st.e];if(e)extDraw(e,st.ek)}
+ Q.sort((a,b)=>a.l-b.l||a.z-b.z).forEach(q=>q.d());
+ if(s.game&&G)for(let i=0;i<G.score;i++)deco(W*(.07+i*.095),H*.06,W*.031,['#d92f26','#ffc928','#0b6fb8','#2c9a4b'][i%4]);
+ requestAnimationFrame(frame)};
+go(0);requestAnimationFrame(frame);
+}</script></body></html>

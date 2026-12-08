@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Hai đường thẳng vuông góc 3D</title>
+<meta name="claude:search" content="Bài giảng 3D tương tác Toán lớp 4, Bài 27 Hai đường thẳng vuông góc. Học sinh xoay mô hình, đặt ê ke, làm con diều, trả lời bài tập và chơi trò thử thách thả diều. Nền trời xanh, diều đỏ vàng. Interactive 3D geometry lesson on perpendicular lines.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Be+Vietnam+Pro:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<style>
+/* VOICE lớp học vui; IDEA xưởng làm diều giữa trời; PICTURE sân khấu 3D xoay được;
+   COLOUR xanh trời, trắng, đỏ diều, vàng; TYPE Baloo 2 + Be Vietnam Pro;
+   LAYOUT mô hình bên trái, phiếu bài bên phải; điện thoại xếp dọc */
+:root{color-scheme:light;--ink:#10304a;--sky:#0b6fb8;--red:#d92f26;--sun:#ffc928}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#bfe6ff;color:var(--ink);font:17px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button{font:600 16px/1.25 "Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);min-height:46px;padding:8px 14px;border:2px solid #b9d3e6;border-radius:12px;background:#fff;cursor:pointer}
+button:hover{border-color:var(--sky)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1,h2{font-family:"Baloo 2","Be Vietnam Pro",system-ui,sans-serif;line-height:1.15;margin:0;text-wrap:balance}
+[hidden]{display:none!important}
+.app{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(330px,36%)}
+header{grid-column:1/-1;background:var(--sky);color:#fff;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:8px 16px}
+h1{font-size:25px;margin-right:auto}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button{border:0;background:transparent;color:#fff}
+nav button:hover{background:#09599a}
+nav button[aria-current=true]{background:var(--sun);color:var(--ink)}
+.stage{position:relative;min-height:320px;background:linear-gradient(#55b7f0,#d9f2ff 75%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px}
+#eke{background:var(--sun);border-color:var(--sun)}
+.panel{background:#fff;padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+h2{font-size:27px}
+.panel p{margin:0}
+#opts{display:grid;gap:8px}
+#opts button{text-align:left}
+#opts button[aria-pressed=true]{border-color:var(--sky);background:#e1f2ff}
+#opts button.ok{border-color:#16803c;background:#dcf7e3}
+#opts button.no{border-color:var(--red);background:#ffe6e3}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+#read{font:700 25px/1.2 "Baloo 2",system-ui,sans-serif;color:var(--red)}
+#fb{padding:12px 14px;border-radius:12px;background:#fff3c4}
+#fb.ok{background:#dcf7e3}#fb.no{background:#ffe6e3}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.main{background:var(--red)!important;border-color:var(--red)!important;color:#fff}
+.panel>*{flex-shrink:0}.foot{position:sticky;bottom:-20px;background:#fff;margin:auto 0 -20px;padding-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;z-index:1}
+@media(max-width:759px){html,body{height:auto}.app{height:auto;display:block}.stage{height:46vh}#full{display:none}.panel{overflow:visible}h1{font-size:22px}nav button{padding:8px 9px;font-size:15px}.tools button{padding:6px 10px;font-size:15px}}
+</style></head><body>
+<div class="app">
+<header><h1>Bài 27. Hai đường thẳng vuông góc</h1><nav id="nav" aria-label="Các phần của bài"></nav></header>
+<section class="stage"><canvas id="cv" role="img" aria-label="Mô hình 3D, kéo để xoay"></canvas>
+<div class="tools"><button id="eke">Đặt ê ke</button><button id="front">Nhìn thẳng</button><button id="tilt">Nhìn nghiêng</button><button id="full">Toàn màn hình</button></div></section>
+<section class="panel">
+<h2 id="ti"></h2><p id="tx"></p>
+<div id="read" aria-live="polite"></div>
+<input type="range" id="sl" aria-label="Kéo để thay đổi mô hình">
+<div id="opts"></div>
+<div class="acts"><button id="chk" class="main">Kiểm tra</button><button id="ans">Xem đáp án</button></div>
+<p id="fb" aria-live="polite" hidden></p>
+<div class="foot"><button id="prev">Quay lại</button><span id="pos"></span><button id="next">Tiếp theo</button></div>
+</section></div>
+<script>{
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),R=Math.PI/180,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ---------- bộ dựng hình 3D nhỏ gọn, chạy không cần mạng ---------- */
+let W=0,H=0,S=1,yaw=-.4,pit=.25,ty=-.4,tp=.25,T=0,Q=[];
+const size=()=>{const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);S=Math.min(W/8.2,(H-40)/5.9)};
+const ro=new ResizeObserver(size);ro.observe(cv);size();
+const rot=([x,y,z])=>{const c=Math.cos(yaw),s=Math.sin(yaw),X=c*x+s*z,Z=c*z-s*x,c2=Math.cos(pit),s2=Math.sin(pit);return[X,c2*y-s2*Z,s2*y+c2*Z]};
+const pr=p=>{const[x,y,z]=rot(p),k=13/(13-z);return[W/2+x*k*S,(H-44)/2+8-y*k*S,z,k]};
+const tone=(h,f)=>{const n=parseInt(h.slice(1),16);return'rgb('+[n>>16,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,v*f))|0)+')'};
+const face=(pts,col,o={})=>{const P=pts.map(pr);
+ if(!o.two){let a=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]});if(a>0)return}
+ const[a,b,c]=pts.map(rot),u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n)||1;
+ let f=.78+.3*(-.35*n[0]+.6*n[1]+.7*n[2])/l;if(o.flat)f=1;
+ Q.push({l:o.l??1,z:P.reduce((s,p)=>s+p[2],0)/P.length,d(){g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();if(o.hole){o.hole.map(pr).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()}g.globalAlpha=o.a??1;g.fillStyle=g.strokeStyle=tone(col,f);g.fill('evenodd');if(!o.a){g.lineWidth=.7;g.stroke()}g.globalAlpha=1}})};
+const hull=(F,B,col,o)=>{face(F,col,o);face([...B].reverse(),col,o);F.forEach((p,i)=>{const j=(i+1)%F.length;face([F[j],F[i],B[i],B[j]],col,o)})};
+const box=(x,y,z,w,h,d,col,o)=>{const r=z=>[[x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z]];hull(r(z+d/2),r(z-d/2),col,o)};
+/* thanh thẳng từ a đến b trong mặt phẳng hình */
+const bar=(a,b,col,o={})=>{const w=(o.w??.11)/2,z=o.z??.22,d=o.d??.06,L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*w,ny=(b[0]-a[0])/L*w;
+ const r=z=>[[a[0]-nx,a[1]-ny,z],[b[0]-nx,b[1]-ny,z],[b[0]+nx,b[1]+ny,z],[a[0]+nx,a[1]+ny,z]];
+ if(!o.ns)face(r(.02).map(p=>[p[0]+.08,p[1]-.1,.02]),'#3b2a14',{two:1,flat:1,a:.2,l:.5});
+ hull(r(z+d),r(z-d),col,{l:o.l??1})};
+const ball=(x,y,z,r,col,l=2)=>{const p=pr([x,y,z]),q=r*S*p[3];Q.push({l,z:p[2],d(){const G=g.createRadialGradient(p[0]-q*.35,p[1]-q*.4,q*.1,p[0],p[1],q);G.addColorStop(0,tone(col,1.35));G.addColorStop(1,tone(col,.75));g.fillStyle=G;g.beginPath();g.arc(p[0],p[1],q,0,7);g.fill()}})};
+const tag=(t,x,y,z=.4,s=.34,col='#10304a')=>{const p=pr([x,y,z]);Q.push({l:9,z:p[2],d(){g.font='700 '+Math.max(15,s*S)+'px "Baloo 2",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=5;g.lineJoin='round';g.strokeStyle='#fff';g.strokeText(t,p[0],p[1]);g.fillStyle=col;g.fillText(t,p[0],p[1])}})};
+const ring=(x,y,z,r,n=24)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n),z]);
+const board=()=>{box(0,0,-.16,7.3,4.8,.2,'#c98a4b',{l:0});box(0,0,-.05,6.9,4.4,.1,'#fff6df',{l:.2})};
+const post=(x,z,y0,y1,r0,r1,col,n=8,o)=>{const c=(y,r)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y,z-r*Math.sin(i*2*Math.PI/n)]),a=c(y0,r0),b=c(y1,r1);for(let i=0;i<n;i++){const j=(i+1)%n;face([a[i],a[j],b[j],b[i]],col,o)}if(r1>.02)face(b,col,o)};
+const at=(o,d,r)=>[o[0]+r*Math.cos(d*R),o[1]+r*Math.sin(d*R)];
+const sq=(o,a,s=1,r=.28)=>{const p=at(o,a,r),q=at(o,a+90*s,r),m=[p[0]+q[0]-o[0],p[1]+q[1]-o[1]];bar(p,m,'#d92f26',{w:.05,ns:1,l:3,z:.32,d:.02});bar(m,q,'#d92f26',{w:.05,ns:1,l:3,z:.32,d:.02})};
+const deg=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])/R;
+/* góc tại đỉnh v: ê ke áp một cạnh theo vp, cạnh kia quay về phía q */
+const cor=(v,p,q)=>({o:v,a:deg(v,p),s:(p[0]-v[0])*(q[1]-v[1])-(p[1]-v[1])*(q[0]-v[0])>0?1:-1});
+const ekeDraw=(e,k)=>{const L=e.r||1.5,z=.36+(1-k)*2.4,f=(u,v,z)=>{const c=Math.cos(e.a*R),s=Math.sin(e.a*R);v*=e.s;return[e.o[0]+u*c-v*s,e.o[1]+u*s+v*c,z]};
+ const A=[[0,0],[L,0],[0,L*.72]],B=[[.2,.2],[L*.5,.2],[.2,L*.38]].map(p=>p.map(v=>v*L/1.5)),m=(P,z)=>P.map(p=>f(...p,z)),o={two:1,l:4,flat:1,a:.55*k+.2};
+ face(m(A,z-.06),'#0a4f9e',{...o,hole:m(B,z-.06)});face(m(A,z+.04),'#2f8bea',{...o,hole:m(B,z+.04)})};
+const BAM='#e0a82e',BLU='#1479c9',RED='#d92f26',GRN='#2c9a4b';
+const poly=(V,names,col=BLU)=>{names.split('').forEach((n,i,l)=>{bar(V[n],V[l[(i+1)%l.length]],col)});
+ const ks=names.split(''),cx=ks.reduce((s,n)=>s+V[n][0],0)/ks.length,cy=ks.reduce((s,n)=>s+V[n][1],0)/ks.length;
+ ks.forEach(n=>{const[x,y]=V[n],L=Math.hypot(x-cx,y-cy);ball(x,y,.25,.1,RED);tag(n,x+(x-cx)/L*.34,y+(y-cy)/L*.34)})};
+const cross=(o,a,b,r=2.2)=>{bar(at(o,a+180,r),at(o,a,r),BLU);bar(at(o,b+180,r*.85),at(o,b,r*.85),BAM,{z:.24});ball(...o,.28,.1,RED)};
+const tree=(x,z,h)=>{post(x,z,-1.5,-1.5+h*.4,.07,.06,'#8a5a2b',6);post(x,z,-1.5+h*.25,-1.5+h,.38,.01,'#3aa24f',8)};
+/* ---------- nội dung bài ---------- */
+const RC={A:[-1.5,1],B:[1.5,1],C:[1.5,-1],D:[-1.5,-1]},PEN={A:[-1.9,-.55],B:[-.5,1.85],C:[2.2,1.85],D:[2.2,-1.36],E:[-.5,-1.36]},TR={A:[-1.9,1.2],B:[.7,1.2],C:[2.6,-1.2],D:[-1.9,-1.2]};
+{const h=3.2;PEN.A=[-.5-.433*h,1.85-.75*h];PEN.E=[-.5,1.85-h];PEN.D=[2.2,1.85-h]}
+const YN=[['Vuông góc'],['Không vuông góc']],O=[0,0];
+const st={sl:0,e:-1,ek:0};
+let G=null;
+const steps=[
+{s:0,t:'Làm con diều',x:'Kéo thanh trượt để xoay thanh tre ngang. Khi hai thanh tre vuông góc với nhau, con diều sẽ thành hình.',sl:[40,140,58],front:0,bg:'air',
+ rd:v=>v==90?'Góc vuông! Diều bay lên rồi!':'Góc đang là '+v+'°',
+ e:()=>[{o:[0,.5],a:90,s:-1}],
+ d(){const ok=st.sl==90,y=ok&&!calm?Math.sin(T*2)*.14:0,o=[0,.5+y],a=90-st.sl,p=at(o,a,1.8),q=at(o,a+180,1.8),t=[0,2.1+y],b=[0,-2.1+y];
+  bar(b,t,BAM,{ns:1,z:0});bar(q,p,BAM,{ns:1,z:.13});ball(...o,.15,.13,RED);
+  if(ok){[[o,p,t,'#f6f6f6'],[o,t,q,RED],[o,q,b,'#ffc928'],[o,b,p,BLU]].forEach(([i,j,k,c])=>face([i,j,k].map(v=>[...v,-.15]),c,{two:1,l:.5}));
+   let l=b;for(let i=1;i<9;i++){const n=[Math.sin(i+T*3)*.12,b[1]-i*.12];bar(l,n,RED,{ns:1,z:-.1,w:.08,d:.02});l=n}sq(o,0)}}},
+{s:0,t:'Kéo dài cạnh hình chữ nhật',x:'Kéo thanh trượt để kéo dài hai cạnh AB và AD của hình chữ nhật ABCD.',sl:[0,100,0],
+ rd:v=>v>=100?'Đường thẳng AB vuông góc với đường thẳng AD':v?'Đang kéo dài về hai phía…':'Hình chữ nhật ABCD',
+ e:()=>[cor(RC.A,RC.B,RC.D)],
+ d(){board();const k=st.sl/100*1.15;bar([-1.5-k,1],[1.5+k,1],RED,{z:.2,w:.07});bar([-1.5,-1-k*.9],[-1.5,1+k*.9],RED,{z:.2,w:.07});bar(RC.B,RC.C,BLU);bar(RC.C,RC.D,BLU);
+  for(const[n,dx,dy]of[['A',-.3,.3],['B',0,.35],['C',.3,-.25],['D',-.3,-.25]]){ball(...RC[n],.25,.09,RED);tag(n,RC[n][0]+dx,RC[n][1]+dy)}if(k>1.1)sq(RC.A,0,-1)}},
+{s:0,t:'Bốn góc vuông chung đỉnh O',x:'Bấm nút "Đặt ê ke" nhiều lần để kiểm tra lần lượt từng góc. Đếm xem có mấy góc vuông chung đỉnh O?',op:[['2 góc vuông'],['3 góc vuông'],['4 góc vuông',1]],
+ ex:'Hai đường thẳng OM và ON vuông góc với nhau tạo thành bốn góc vuông có chung đỉnh O. Ta thường dùng ê ke để kiểm tra hoặc vẽ hai đường thẳng vuông góc.',
+ e:()=>[0,90,180,270].map(a=>({o:O,a,s:1})),
+ d(){board();cross(O,0,90);ball(1.7,0,.28,.09,RED);ball(0,-1.4,.28,.09,RED);tag('O',-.3,.3);tag('M',1.7,.38);tag('N',-.35,-1.4);for(let i=0;i<4;i++)if(st.done||st.e==i)sq(O,i*90)}},
+{s:1,t:'Bài 1a. Đường thẳng HA và HC',x:'Dùng ê ke kiểm tra: hai đường thẳng HA và HC có vuông góc với nhau không?',op:[['Vuông góc'],['Không vuông góc',1]],
+ ex:'Đặt một cạnh góc vuông của ê ke trùng với HC thì cạnh kia không trùng với đường thẳng HA. Vậy HA và HC không vuông góc.',
+ e:()=>[{o:O,a:86,s:1}],d(){board();cross(O,-9,86);const a=at(O,171,1.8),c=at(O,86,1.6);ball(...a,.28,.09,RED);ball(...c,.3,.09,RED);tag('A',a[0],a[1]+.35);tag('C',c[0]-.35,c[1]);tag('H',-.28,.35)}},
+{s:1,t:'Bài 1b. Đường thẳng NM và NP',x:'Dùng ê ke kiểm tra: hai đường thẳng NM và NP có vuông góc với nhau không?',op:[['Vuông góc',1],['Không vuông góc']],
+ ex:'Hai cạnh góc vuông của ê ke trùng khít với NP và NM. Vậy hai đường thẳng NM và NP vuông góc với nhau.',
+ e:()=>[{o:O,a:0,s:-1}],d(){board();cross(O,0,90);ball(1.7,0,.28,.09,RED);ball(0,-1.4,.3,.09,RED);tag('P',1.7,.36);tag('M',-.36,-1.4);tag('N',-.3,.32)}},
+{s:1,t:'Bài 2. Tìm cặp đoạn thẳng vuông góc',x:'Đặt ê ke vào từng đỉnh, rồi chọn tất cả các cặp đoạn thẳng vuông góc với nhau.',op:[['AB và BC'],['BC và CD',1],['CD và DE',1],['DE và EA'],['EA và AB',1]],multi:1,
+ ex:'Có 3 cặp: BC và CD; CD và DE; EA và AB. Góc đỉnh A nằm nghiêng nên dễ bỏ sót, cần dùng ê ke.',
+ e:()=>['ABE','BAC','CBD','DCE','EDA'].map(k=>cor(PEN[k[0]],PEN[k[2]],PEN[k[1]])),
+ d(){board();poly(PEN,'ABCDE');if(st.done)['ABE','CBD','DCE'].forEach(k=>{const c=cor(PEN[k[0]],PEN[k[1]],PEN[k[2]]);sq(c.o,c.a,c.s)})}},
+{s:1,t:'Bài 3. Cối xay gió',x:'Quan sát bức tranh 3D. Những hình ảnh nào cho ta hai đường thẳng vuông góc?',op:[['Hai thanh cánh quạt cắt nhau',1],['Hai cạnh liền nhau của khung tranh',1],['Hai mép nghiêng của mái cối xay']],multi:1,bg:'air',
+ ex:'Hai thanh cánh quạt vuông góc với nhau. Hai cạnh liền nhau của khung tranh cũng vuông góc. Hai mép mái thì không.',
+ e:()=>[{o:[0,.75],a:st.w,s:1,z:1.2},{o:[-3.3,-2.2],a:0,s:1}],
+ d(){if(st.e<0&&!calm)st.w=T*25%360;st.w??=45;
+  face([[-3.3,-1.5,1.2],[3.3,-1.5,1.2],[3.3,-1.5,-1.6],[-3.3,-1.5,-1.6]],'#8fd14f',{two:1,flat:1,l:.1});
+  face([[-3.3,-2.2,1.2],[3.3,-2.2,1.2],[3.3,-1.5,1.2],[-3.3,-1.5,1.2]],'#6fb338',{two:1,flat:1,l:.2});
+  [[-2.7,-1,1.3],[-1.9,-.4,1],[2,-.6,1.1],[2.7,-1.1,1.5]].forEach(v=>tree(...v));
+  post(0,-.4,-1.5,.55,.95,.55,'#f1e9dc',8,{l:1.2});post(0,-.4,.5,1.3,.75,.01,'#e0662f',8,{l:1.3});
+  box(0,-1.15,.52,.36,.6,.04,'#8a4b25',{l:1.4});box(0,-.1,.3,.25,.3,.04,'#3f6d8c',{l:1.4});
+  for(let i=0;i<4;i++){const o=[0,.75],a=st.w+i*90,p=at(o,a+9,.5),q=at(o,a,.5),r=at(o,a,1.45),u=at(o,a+14,1.5);face([q,r,u,p].map(v=>[...v,.5]),'#fff1cf',{two:1,l:2})}
+  for(const a of[0,90])bar(at([0,.75],st.w+a+180,1.5),at([0,.75],st.w+a,1.5),'#8a4b25',{ns:1,z:.55,w:.09,l:2.2});ball(0,.75,.66,.12,RED,2.5);
+  const F={ns:1,z:1.2,w:.22,l:2.8};bar([-3.4,-2.25],[3.4,-2.25],GRN,F);bar([-3.4,2.25],[3.4,2.25],GRN,F);bar([-3.35,-2.3],[-3.35,2.3],GRN,F);bar([3.35,-2.3],[3.35,2.3],GRN,F)}},
+{s:2,t:'Bài 1. Tìm quanh lớp học',x:'Xoay lớp học và chọn những hình ảnh về hai đường thẳng vuông góc. Sau đó kể thêm đồ vật quanh em.',op:[['Hai mép liền nhau của bảng',1],['Hai thanh chắn ô cửa sổ',1],['Hai mép dài của cờ đuôi nheo'],['Cạnh cửa và mép dưới của cửa',1]],multi:1,bg:'air',
+ ex:'Mép bảng, thanh chắn cửa sổ, cạnh cửa đều cho hình ảnh hai đường thẳng vuông góc. Hai mép dài của cờ đuôi nheo tạo thành góc nhọn.',
+ e:()=>[{o:[-1.25,-.4],a:0,s:1},{o:[2.2,.75],a:0,s:1,r:.7},{o:[-2.95,-1.6],a:0,s:1,r:.9}],
+ d(){const f=(p,c,l)=>face(p,c,{two:1,l,flat:1});f([[-3.5,-1.6,-.1],[3.5,-1.6,-.1],[3.5,2.2,-.1],[-3.5,2.2,-.1]],'#ffe9b8',0);f([[-3.5,-1.6,2.4],[3.5,-1.6,2.4],[3.5,-1.6,-.1],[-3.5,-1.6,-.1]],'#d89a5c',.1);
+  box(0,.35,0,2.5,1.5,.12,'#1c6b4a',{l:1});bar([-1.3,-.42],[1.3,-.42],BAM,{ns:1,z:.1});bar([-1.3,1.12],[1.3,1.12],BAM,{ns:1,z:.1});bar([-1.27,-.42],[-1.27,1.12],BAM,{ns:1,z:.1});bar([1.27,-.42],[1.27,1.12],BAM,{ns:1,z:.1});
+  box(2.2,.75,0,1.5,1.5,.08,'#8fd8ff',{l:1});for(const[a,b]of[[[1.45,.75],[2.95,.75]],[[2.2,0],[2.2,1.5]]])bar(a,b,'#ffffff',{ns:1,z:.12});box(-2.5,-.4,0,.95,2.4,.1,'#a8622f',{l:1});ball(-2.15,-.45,.12,.07,'#ffc928');
+  f([[-3,2.05,.05],[-3,1.3,.05],[-1.6,1.68,.05]],RED,1.1);
+  for(const x of[-1.2,1.2]){box(x,-.85,1.4,1.5,.1,.7,'#e8b36a',{l:2});for(const u of[-.6,.6])box(x+u,-1.25,1.4,.1,.7,.5,'#b9773a',{l:1.8})}}},
+{s:2,t:'Bài 2a. Cặp cạnh vuông góc',x:'Hình tứ giác ABCD có góc đỉnh A và góc đỉnh D là các góc vuông. Chọn từng cặp cạnh vuông góc với nhau.',op:[['AB và AD',1],['AB và BC'],['BC và CD'],['AD và DC',1]],multi:1,
+ ex:'Góc đỉnh A vuông nên AB vuông góc với AD. Góc đỉnh D vuông nên AD vuông góc với DC.',
+ e:()=>['ABD','DAC','BAC','CBD'].map(k=>cor(TR[k[0]],TR[k[1]],TR[k[2]])),d(){board();poly(TR,'ABCD');sq(TR.A,0,-1);sq(TR.D,0,1)}},
+{s:2,t:'Bài 2b. Cắt nhau mà không vuông góc',x:'Vẫn hình tứ giác ABCD. Chọn từng cặp cạnh cắt nhau mà không vuông góc với nhau.',op:[['AB và AD'],['AB và BC',1],['BC và CD',1],['AB và CD']],multi:1,
+ ex:'AB và BC cắt nhau tại B, BC và CD cắt nhau tại C, đều không vuông góc. Còn hai cạnh AB và CD không cắt nhau.',
+ e:()=>['BAC','CBD'].map(k=>cor(TR[k[0]],TR[k[1]],TR[k[2]])),d(){board();poly(TR,'ABCD');sq(TR.A,0,-1);sq(TR.D,0,1)}},
+{s:3,t:'Đồng hồ kim vuông góc',x:'Kéo thanh trượt để đổi giờ. Vào những giờ đúng nào thì kim giờ và kim phút vuông góc với nhau?',sl:[1,12,1],rd:v=>v+' giờ',op:[['3 giờ',1],['4 giờ'],['6 giờ'],['9 giờ',1],['12 giờ']],multi:1,bg:'air',
+ ex:'Lúc 3 giờ và 9 giờ, kim phút chỉ số 12, kim giờ chỉ số 3 hoặc số 9. Hai kim tạo thành góc vuông.',
+ e:()=>[{o:O,a:90,s:st.sl>6?1:-1}],
+ d(){hull(ring(0,0,0,2.3,36),ring(0,0,-.3,2.3,36),RED,{l:0});face(ring(0,0,.02,2.05,36),'#ffffff',{l:.3});for(let i=1;i<13;i++){const p=at(O,90-i*30,1.72);tag(''+i,...p,.05,.32)}
+  bar(O,at(O,90,1.45),'#10304a',{z:.2,w:.1});bar(O,at(O,90-st.sl*30,1),RED,{z:.2,w:.15});ball(0,0,.3,.13,'#ffc928',3)}},
+{s:3,t:'Vòng đu quay',x:'Vòng đu quay có 8 ca-bin cách đều nhau. An ngồi ca-bin số 1. Bình muốn thanh nối ca-bin của mình vuông góc với thanh nối ca-bin của An. Bình có thể ngồi ca-bin nào?',op:[['Số 2'],['Số 3',1],['Số 5'],['Số 6'],['Số 7',1]],multi:1,bg:'air',
+ ex:'Từ ca-bin 1 đi tiếp hai ca-bin về mỗi phía ta được một góc vuông. Bình có thể ngồi ca-bin số 3 hoặc số 7.',
+ e:()=>[{o:[0,.2],a:90,s:-1},{o:[0,.2],a:90,s:1}],
+ d(){const o=[0,.2],C=[RED,'#ffc928',BLU,GRN];bar([-1.5,-2.5],o,'#7b8fa0',{ns:1,z:-.5,w:.16,l:.2});bar([1.5,-2.5],o,'#7b8fa0',{ns:1,z:-.5,w:.16,l:.2});
+  for(let i=0;i<8;i++){const p=at(o,90-i*45,1.95),q=at(o,45-i*45,1.95);bar(o,p,i?'#4a6f8c':RED,{ns:1,z:0,w:i?.06:.12});bar(p,q,'#4a6f8c',{ns:1,z:0,w:.08});box(p[0],p[1],.1,.5,.45,.4,C[i%4],{l:2});tag(i+1+'',p[0],p[1],.4,.32)}ball(...o,.15,.18,'#ffc928',3)}},
+{s:4,t:'Thử thách thả diều',game:1,x:'',e:()=>[{o:O,a:G.b,s:1}],d(){board();cross(O,G.b,G.b+(G.m?st.sl:G.a),2)}}];
+/* ---------- điều khiển ---------- */
+const secs=['Khám phá','Hoạt động','Luyện tập','Vận dụng','Thử thách'];let cur=0,sel=new Set(),shown=[];
+$('nav').innerHTML=secs.map((n,i)=>`<button data-i="${i}">${n}</button>`).join('');
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(steps.findIndex(s=>s.s==b.dataset.i))};
+let ac;const beep=ok=>{try{ac??=new AudioContext();(ok?[523,659,784]:[260,200]).forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*.12;o.frequency.value=f;o.type='triangle';v.gain.setValueAtTime(.15,t);v.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch{}};
+const fb=(t,c)=>{const f=$('fb');f.hidden=!t;f.textContent=t||'';f.className=c||''};
+const slider=c=>{$('sl').hidden=!c;if(c){[$('sl').min,$('sl').max]=c;$('sl').value=st.sl=c[2]}};
+const opts=l=>{shown=l||[];sel.clear();$('opts').innerHTML=shown.map((o,i)=>`<button data-i="${i}" aria-pressed="false">${o[0]}</button>`).join('')};
+function look(y,p){ty=y;tp=p}
+function go(i){cur=i;const s=steps[i];Object.assign(st,{e:-1,ek:0,done:0});[...$('nav').children].forEach((b,k)=>b.setAttribute('aria-current',k==s.s));
+ $('ti').textContent=s.t;$('tx').textContent=s.x;$('pos').textContent=(i+1)+' / '+steps.length;$('prev').disabled=!i;$('next').disabled=i==steps.length-1;
+ fb();slider(s.sl);opts(s.op);$('read').textContent=s.rd?s.rd(st.sl):'';$('chk').hidden=$('ans').hidden=!s.op;$('ans').textContent='Xem đáp án';$('chk').textContent='Kiểm tra';
+ if(s.sl||s.bg)look(-.4,.18);else{yaw=-.7;look(-.12,.1)}
+ if(s.game)start()}
+$('sl').oninput=()=>{st.sl=+$('sl').value;const s=steps[cur];if(s.rd)$('read').textContent=s.rd(st.sl);if(cur==0&&st.sl==90){beep(1);fb('Hai thanh tre vuông góc với nhau. Hãy đặt ê ke để kiểm tra lại.','ok')}else if(cur==0)fb();if(cur==1&&st.sl==100)fb('Kéo dài hai cạnh AB và AD của hình chữ nhật ABCD ta được hai đường thẳng vuông góc với nhau.','ok')};
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b||st.done)return;const i=+b.dataset.i,s=steps[cur];if(s.game){pick(i);return}
+ if(!s.multi)sel.clear();sel.has(i)?sel.delete(i):sel.add(i);[...$('opts').children].forEach((c,k)=>{c.className='';c.setAttribute('aria-pressed',sel.has(k))});fb()};
+const reveal=()=>{[...$('opts').children].forEach((c,k)=>c.className=shown[k][1]?'ok':'');st.done=1};
+$('chk').onclick=()=>{const s=steps[cur];if(s.game)return check();if(st.done)return go(cur);if(!sel.size)return fb('Em hãy chọn câu trả lời trước nhé.');
+ const bad=[...sel].filter(i=>!shown[i][1]),miss=shown.filter((o,i)=>o[1]&&!sel.has(i)).length;
+ if(!bad.length&&!miss){reveal();beep(1);fb('Chính xác! '+s.ex,'ok');$('chk').textContent='Làm lại'}
+ else{beep(0);bad.forEach(i=>$('opts').children[i].className='no');fb(bad.length?'Có lựa chọn chưa đúng. Em thử đặt ê ke kiểm tra lại nhé.':'Đúng rồi, nhưng còn thiếu. Em tìm tiếp nhé.','no')}};
+$('ans').onclick=()=>{const s=steps[cur];if(s.game)return start();reveal();fb(s.ex,'ok');$('chk').textContent='Làm lại'};
+$('eke').onclick=()=>{const s=steps[cur],l=s.e();if(s.game&&!G.done){if(st.e<0){if(G.help<1){fb('Em đã dùng hết 3 lượt ê ke.');return}G.help--;hud()}}st.e=st.e+1>=l.length?(l.length>1?0:st.e<0?0:-1):st.e+1;st.ek=calm?1:0;look(-.08,.06)};
+$('front').onclick=()=>look(0,0);$('tilt').onclick=()=>look(-.75,.4);
+$('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{fb('Trình duyệt không cho mở toàn màn hình ở đây. Thầy cô nhấn phím F11 nhé.')}};
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;ty=yaw=Math.max(-1.1,Math.min(1.1,yaw+(e.clientX-drag[0])*.008));tp=pit=Math.max(-.2,Math.min(.95,pit+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY]};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+/* ---------- trò chơi ---------- */
+const rnd=a=>a[Math.random()*a.length|0];
+function start(){G={n:0,score:0,help:3};round()}
+function hud(){$('read').textContent=`Câu ${G.n}/10. Diều đã thả: ${G.score}. Ê ke còn: ${G.help}`}
+function round(){G.n++;G.done=0;G.end=0;G.m=G.n%3==0;G.b=rnd([0,15,25,-20,40,-35]);G.a=Math.random()<.5?90:rnd([65,72,78,102,108,115]);Object.assign(st,{e:-1,done:0});look(0,0);
+ $('tx').textContent=G.m?'Xoay thanh vàng sao cho hai thanh vuông góc với nhau, rồi bấm Kiểm tra.':'Quan sát thật kĩ: hai thanh này có vuông góc với nhau không?';
+ slider(G.m?[40,140,rnd([50,60,120,130])]:0);opts(G.m?[]:YN);$('chk').hidden=!G.m;$('chk').textContent='Kiểm tra';$('ans').hidden=false;$('ans').textContent='Chơi lại từ đầu';fb();hud()}
+function mark(ok,t){G.done=st.done=1;if(ok)G.score++;beep(ok);fb((ok?'Đúng rồi, thả thêm một con diều! ':'Chưa đúng. ')+t,ok?'ok':'no');hud();st.e=0;st.ek=calm?1:0;$('chk').hidden=false;$('chk').textContent=G.n<10?'Câu tiếp theo':'Xem kết quả'}
+function pick(i){if(G.done)return;const ok=(G.a==90)==(i==0);$('opts').children[i].className=ok?'ok':'no';mark(ok,G.a==90?'Hai thanh vuông góc với nhau.':'Góc này là '+G.a+'°, không phải góc vuông.')}
+function check(){if(!G.done){const d=Math.abs(st.sl-90);return mark(d<=3,d?'Góc em xoay là '+st.sl+'°, góc vuông là 90°.':'Em xoay đúng 90°, rất chuẩn!')}
+ if(G.n<10)return round();if(G.end)return start();G.end=1;slider(0);opts([]);const s=G.score;$('tx').textContent='Kết quả: '+s+'/10 con diều.';fb(s>=9?'Danh hiệu: Kiến trúc sư góc vuông. Xuất sắc!':s>=7?'Danh hiệu: Thợ làm diều giỏi. Rất tốt!':s>=5?'Danh hiệu: Thợ làm diều tập sự. Cố thêm chút nữa nhé!':'Em hãy xem lại phần Khám phá rồi thử lại nhé!','ok');$('chk').textContent='Chơi lại';$('ans').hidden=true}
+/* ---------- vẽ ---------- */
+const deco=(x,y,s,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x,y-s);g.lineTo(x+s*.7,y-s*.2);g.lineTo(x,y+s);g.lineTo(x-s*.7,y-s*.2);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(x,y+s);g.quadraticCurveTo(x+s,y+s*1.6,x,y+s*2.4);g.stroke()};
+const frame=ms=>{T=ms/1000;const k=calm?1:.1;if(!drag){yaw+=(ty-yaw)*k;pit+=(tp-pit)*k}g.clearRect(0,0,W,H);
+ g.fillStyle='#ffffffb0';for(const[x,y,r]of[[.14,.2,30],[.19,.18,40],[.25,.2,28],[.76,.13,30],[.82,.11,42],[.88,.13,26]]){g.beginPath();g.ellipse(W*x,H*y,r*1.5,r*.7,0,0,7);g.fill()}
+ g.fillStyle='#8fd14f';g.beginPath();g.ellipse(W*.3,H*1.08,W*.7,H*.24,0,0,7);g.fill();g.fillStyle='#76bd3c';g.beginPath();g.ellipse(W*.85,H*1.1,W*.6,H*.23,0,0,7);g.fill();
+ Q=[];const s=steps[cur];s.d();if(st.e>=0){st.ek+=(1-st.ek)*.12;const e=s.e()[st.e];if(e){const z=e.z||0;ekeDraw(e,z?Math.min(st.ek,1-z/4):st.ek)}}
+ Q.sort((a,b)=>a.l-b.l||a.z-b.z).forEach(q=>q.d());
+ if(s.game&&G)for(let i=0;i<G.score;i++)deco(W*(.06+i*.097),H*.07+Math.sin(T*2+i)*(calm?0:4)+(i%2)*10,Math.min(W*.03,20),['#d92f26','#ffc928','#0b6fb8','#fff'][i%4]);
+ requestAnimationFrame(frame)};
+go(0);requestAnimationFrame(frame);
+}</script></body></html>

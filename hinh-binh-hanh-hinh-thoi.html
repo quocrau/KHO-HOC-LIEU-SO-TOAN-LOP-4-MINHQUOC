@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hình bình hành, hình thoi 3D</title>
+<meta name="claude:search" content="Mô phỏng 3D tương tác môn Toán lớp 4 về hình bình hành và hình thoi. Học sinh xoay bảng ô vuông, kéo thay đổi khung que, xem các que tự nhấc lên so cạnh, rồi làm bài chọn hình. Nền xanh, bảng trắng, que đỏ và xanh. Interactive geometry lesson, parallelogram and rhombus.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
+<style>
+/* VOICE lớp học, thiếu nhi
+   IDEA bộ que lắp ghép đặt trên bảng ô vuông
+   PICTURE khung que 3D tự nhấc lên để so cạnh
+   COLOUR xanh lam #1f5fd0, vàng #ffd53d, trắng; que đỏ và xanh
+   TYPE Baloo 2 + Be Vietnam Pro
+   LAYOUT bảng 3D bên trái, câu hỏi bên phải; điện thoại xếp dọc */
+:root{color-scheme:light;--blue:#1f5fd0;--deep:#12357c;--sun:#ffd53d;--ink:#14213d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--blue);color:var(--ink);font:17px/1.5 "Be Vietnam Pro",Arial,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:6px 14px;font-weight:700;cursor:pointer;background:#fff}
+button:hover{filter:brightness(.95)}
+:focus-visible{outline:3px solid #ff5a4f;outline-offset:2px}
+[hidden]{display:none!important}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:10px 20px;background:var(--deep);color:#fff}
+h1{font:800 clamp(24px,3vw,34px)/1.1 "Baloo 2",Arial,sans-serif;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{background:#2a529f;color:#fff}
+nav button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(290px,1fr);min-height:0}
+#stage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(circle at 50% 40%,#5b96f5,#1f5fd0 75%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.cam{position:absolute;left:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px}
+.cam button{background:#ffffffe8;font-size:15px}
+aside{background:var(--sun);padding:16px 20px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+#steps{display:flex;flex-wrap:wrap;gap:6px}
+#steps button{font-size:15px;padding:4px 12px}
+#steps button[aria-pressed=true]{background:var(--ink);color:#fff}
+h2{font:800 26px/1.15 "Baloo 2",Arial,sans-serif;margin:0}
+p{margin:0}
+#ask{font-size:20px;line-height:1.4}
+#ans{background:#fff;border-radius:14px;padding:14px 16px;font-size:20px;line-height:1.4;font-weight:600}
+#ans ul{margin:6px 0 0;padding-left:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.pri{background:var(--ink);color:#fff}
+#sl{display:grid;gap:4px}
+#sl label{display:grid;grid-template-columns:8.5em 1fr 4em;align-items:center;gap:8px;font-size:15px;font-weight:600}
+#sl output{text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:36px;accent-color:#12357c}
+#pick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#pick button{font:800 22px "Baloo 2",Arial;padding:0}
+#pick button[aria-pressed=true]{background:var(--ink);color:#fff}
+@media(max-width:700px){html,body{height:auto}main{display:block}#stage{height:56vh;min-height:300px}header{padding:10px 16px}aside{padding:16px}nav button{padding:4px 10px;font-size:15px}}
+</style></head><body>
+<header><h1>Hình bình hành, hình thoi</h1><nav id="nav"></nav></header>
+<main><section id="stage"><canvas id="c" aria-label="Mô hình 3D, kéo để xoay"></canvas>
+<div class="cam"><button id="top">Nhìn từ trên</button><button id="tilt">Nhìn nghiêng</button><button id="full">Toàn màn hình</button></div></section>
+<aside><div id="steps"></div><h2 id="ttl"></h2><p id="ask" aria-live="polite"></p><div id="pick" hidden></div>
+<div class="row"><button class="pri" id="show">Xem kết luận</button><button id="again">Chạy lại</button></div>
+<div id="ans" aria-live="polite" hidden></div><div id="sl"></div></aside></main>
+<script>{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+const RED='#f0443a',BLU='#1c7fe0',YEL='#ffc21a',GRN='#16a36a',INK='#14213d';
+const V={
+ bh:{n:'Hình bình hành',s:[
+  ['Quan sát','Đuôi con gà là hình gì?','Con gà được xếp từ các miếng ghép. Em hãy nhìn miếng ghép đang nhấc lên: nó có mấy cạnh?','Đuôi con gà có 4 cạnh và có dạng <b>hình bình hành</b>.'],
+  ['Cạnh đối diện','Tìm các cạnh đối diện','Hai que cùng màu nhấc lên là hai cạnh đối diện. Em hãy kể tên từng cặp.','AB và DC là hai cạnh đối diện.<br>AD và BC là hai cạnh đối diện.'],
+  ['Song song','Các cạnh đối diện có cắt nhau không?','Kéo dài từng cặp cạnh đối diện. Thanh vàng đo khoảng cách giữa hai đường. Em thấy điều gì?','Hai đường cách đều nhau, không bao giờ cắt nhau.<br>Cạnh AB song song với cạnh DC.<br>Cạnh AD song song với cạnh BC.'],
+  ['Bằng nhau','So sánh độ dài hai cạnh đối diện','Một que AB bay sang đặt lên DC, một que AD bay sang đặt lên BC. Chúng có vừa khít không?','Vừa khít: AB = DC và AD = BC.'],
+  ['Kết luận','Hình bình hành là hình thế nào?','Kéo các thanh trượt để đổi hình. Đặc điểm nào của các cạnh không thay đổi?','Hình bình hành có <b>hai cặp cạnh đối diện song song và bằng nhau</b>.']]},
+ th:{n:'Hình thoi',s:[
+  ['Quan sát','Kim nam châm có dạng hình gì?','Em hãy nhìn chiếc kim nửa đỏ, nửa xanh của la bàn. Cả chiếc kim có mấy cạnh?','Kim nam châm của la bàn có 4 cạnh và có dạng <b>hình thoi</b>.'],
+  ['Song song','Các cạnh đối diện thế nào với nhau?','Kéo dài từng cặp cạnh đối diện. Em thấy điều gì?','Cạnh AB song song với cạnh DC.<br>Cạnh AD song song với cạnh BC.'],
+  ['Bằng nhau','Chỉ một que, đo cả bốn cạnh','Que vàng dài bằng cạnh AB, lần lượt đặt lên BC, CD, DA. Em có nhận xét gì?','Que vàng vừa khít cả bốn cạnh:<br>AB = BC = CD = DA.'],
+  ['Kết luận','Hình thoi là hình thế nào?','Kéo các thanh trượt để đổi hình. Đặc điểm nào của các cạnh không thay đổi?','Hình thoi có <b>hai cặp cạnh đối diện song song</b> và <b>bốn cạnh bằng nhau</b>.'],
+  ['Đường chéo','Hai đường chéo có vuông góc không?','Hai đường chéo AC và BD cắt nhau tại O. Đặt góc vuông của ê ke vào điểm O để kiểm tra.','Hai đường chéo AC và BD của hình thoi <b>vuông góc</b> với nhau.']]},
+ bi:{n:'Biến hình',s:[['So sánh','Khi nào thành hình thoi?','Kéo thanh “Cạnh AB” thật chậm. Khi bốn cạnh bằng nhau, điều gì xảy ra?','<b>Giống nhau:</b> đều có hai cặp cạnh đối diện song song và bằng nhau.<br><b>Khác nhau:</b> hình thoi có cả bốn cạnh bằng nhau.']]},
+ qz:{n:'Thử tài',s:[['Vòng 1','Những hình nào là hình bình hành?','Chạm vào các hình trên bảng hoặc chọn chữ cái, rồi bấm Kiểm tra.',''],['Vòng 2','Những hình nào là hình thoi?','Chạm vào các hình trên bảng hoặc chọn chữ cái, rồi bấm Kiểm tra.','']]}};
+const Q=[[
+ [[[-2.2,-1],[1,-1],[2.2,1],[-1,1]],1,'hai cặp cạnh đối diện song song và bằng nhau'],
+ [[[-2,-1],[2,-1],[1,1],[-1,1]],0,'chỉ có một cặp cạnh đối diện song song'],
+ [[[-1.2,-1.6],[.6,-1.6],[1.2,1.6],[-.6,1.6]],1,'hai cặp cạnh đối diện song song và bằng nhau'],
+ [[[-2,-1.3],[1,-1.3],[2.2,1.5],[-1,.6]],0,'các cạnh đối diện không song song'],
+ [[[-2,0],[1,-1.6],[2,0],[-1,1.6]],1,'nằm nghiêng nhưng các cạnh đối diện vẫn song song và bằng nhau'],
+ [[[0,-1.7],[1.4,.6],[0,1.6],[-1.4,.6]],0,'các cạnh đối diện không song song']],[
+ [[[-2,0],[0,-1.2],[2,0],[0,1.2]],1,'bốn cạnh bằng nhau'],
+ [[[-2.2,-1],[1,-1],[2.2,1],[-1,1]],0,'là hình bình hành nhưng bốn cạnh không bằng nhau'],
+ [[[-2,-1],[2,-1],[2,1],[-2,1]],0,'là hình chữ nhật, bốn cạnh không bằng nhau'],
+ [[[-1.1,0],[0,-1.8],[1.1,0],[0,1.8]],1,'bốn cạnh bằng nhau, đứng dọc vẫn là hình thoi'],
+ [[[0,-1.8],[1.4,.6],[0,1.5],[-1.4,.6]],0,'các cạnh đối diện không song song'],
+ [[[-2,-1],[.5,-1],[2,1],[-.5,1]],1,'hai cặp cạnh đối diện song song và bốn cạnh bằng nhau']]];
+const P={a:7,b:4.5,t:60,s:5,h:32,ma:7,mt:60};
+let view='bh',st=0,t0=0,p=0,yaw=-.18,pit=.85,goal=null,sel=new Set(),checked=false,W=1,H=1,F=1,dirty=true,hits=[];
+const D=26,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pr=(x,y,z=0)=>{const c=Math.cos(yaw),s=Math.sin(yaw),X=x*c-y*s,Y=x*s+y*c,d=D+Y*Math.cos(pit)-z*Math.sin(pit),k=F/d;return[W/2+X*k,H*.43-(Y*Math.sin(pit)+z*Math.cos(pit))*k,d,k]};
+const path=q=>{g.beginPath();q.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath()};
+const area=q=>q.reduce((s,v,i)=>{const w=q[(i+1)%q.length];return s+v[0]*w[1]-w[0]*v[1]},0);
+const tint=(c,m)=>{const n=parseInt(c.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*m)));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};
+let items=[],labels=[];
+function prism(poly,z0,z1,col,o={}){
+ if(area(poly)<0)poly=[...poly].reverse();
+ if(z0>=0&&!o.nosh){g.fillStyle='rgba(10,30,80,.2)';path(poly.map(v=>pr(v[0]+z0*.3+.15,v[1]-z0*.3-.15,0)));g.fill()}
+ const m=poly.reduce((a,v)=>[a[0]+v[0]/poly.length,a[1]+v[1]/poly.length],[0,0]);
+ items.push({d:pr(m[0],m[1],z1)[2],f(){g.globalAlpha=o.al||1;g.lineJoin='round';
+  poly.forEach((v,i)=>{const w=poly[(i+1)%poly.length],q=[pr(v[0],v[1],z0),pr(w[0],w[1],z0),pr(w[0],w[1],z1),pr(v[0],v[1],z1)];
+   if(area(q)<0){const an=Math.atan2(-(w[0]-v[0]),w[1]-v[1]);g.fillStyle=tint(col,.68+.12*Math.cos(an-2.4));path(q);g.fill()}});
+  path(poly.map(v=>pr(v[0],v[1],z1)));g.fillStyle=col;g.fill();g.strokeStyle=o.edge||'rgba(255,255,255,.6)';g.lineWidth=o.ew||1.5;g.stroke();g.globalAlpha=1}});return m}
+function stick(A,B,col,z=.25,o={}){const L=Math.hypot(B[0]-A[0],B[1]-A[1])||1,w=o.w||.17,nx=-(B[1]-A[1])/L*w,ny=(B[0]-A[0])/L*w;
+ prism([[A[0]+nx,A[1]+ny],[A[0]-nx,A[1]-ny],[B[0]-nx,B[1]-ny],[B[0]+nx,B[1]+ny]],z,z+.34,col,o)}
+function ball(A,z=.45){const q=pr(A[0],A[1],z),r=.33*q[3];items.push({d:q[2]-.5,f(){const gr=g.createRadialGradient(q[0]-r*.35,q[1]-r*.4,r*.1,q[0],q[1],r);gr.addColorStop(0,'#fff6c9');gr.addColorStop(.5,YEL);gr.addColorStop(1,'#c98700');g.fillStyle=gr;g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill()}})}
+function text(s,x,y,z,o={}){labels.push(()=>{const q=pr(x,y,z),fs=Math.max(15,(o.f||.75)*q[3]);g.font=`800 ${fs}px "Baloo 2",Arial`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=fs*.28;g.strokeStyle='#fff';g.strokeText(s,q[0],q[1]);g.fillStyle=o.c||INK;g.fillText(s,q[0],q[1])})}
+function dash(A,B,col){const a=pr(...A,.1),b=pr(...B,.1);g.strokeStyle=col;g.lineWidth=3;g.setLineDash([10,7]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.setLineDash([])}
+function board(){const bx=9,by=5;g.lineJoin='round';
+ const sh=[[-bx,-by],[bx,-by],[bx,by],[-bx,by]];g.fillStyle='rgba(8,25,70,.3)';path(sh.map(v=>pr(v[0]+.5,v[1]-.6,-1.3)));g.fill();
+ items=[];prism(sh,-.7,0,'#ffffff',{edge:'#cfe0fa'});items[0].f();items=[];
+ g.strokeStyle='#c5daf7';g.lineWidth=1.2;g.beginPath();for(let i=-bx;i<=bx;i++){const a=pr(i,-by),b=pr(i,by);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}for(let j=-by;j<=by;j++){const a=pr(-bx,j),b=pr(bx,j);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke()}
+const pts=(a,b,t)=>{const r=t*Math.PI/180,u=b*Math.cos(r),v=b*Math.sin(r),x=-(a+u)/2,y=-v/2;return[[x+u,y+v],[x+u+a,y+v],[x+a,y],[x,y]]};
+const rho=()=>{const r=P.h*Math.PI/180,x=P.s*Math.cos(r),y=P.s*Math.sin(r);return[[-x,0],[0,y],[x,0],[0,-y]]};
+const ez=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},part=(a,b)=>ez((p-a)/(b-a)),mix=(a,b,q)=>[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q];
+const cm=v=>(Math.round(v*10)/10+'').replace('.',',')+' cm';
+function frame(T,o={}){const[A,B,C,E]=T,z=o.z||[.25,.25],c=o.c||[RED,BLU];
+ stick(A,B,c[0],z[0]);stick(E,C,c[0],z[0]);stick(A,E,c[1],z[1]);stick(B,C,c[1],z[1]);T.forEach(v=>ball(v));
+ ['A','B','C','D'].forEach((n,i)=>{const v=T[i],l=Math.hypot(...v)||1;text(n,v[0]*(1+.95/l),v[1]*(1+.95/l),.4,{f:.95})});
+ if(o.len)[[A,B],[B,C],[E,C],[A,E]].forEach(([u,v])=>{const m=mix(u,v,.5),l=Math.hypot(...m)||1;text(cm(Math.hypot(u[0]-v[0],u[1]-v[1])),m[0]*(1-.95/l),m[1]*(1-.95/l),.3,{f:.6})})}
+function fly(S,T,q,col){q=ez(q);const a0=Math.atan2(S[1][1]-S[0][1],S[1][0]-S[0][0]);let a1=Math.atan2(T[1][1]-T[0][1],T[1][0]-T[0][0]);while(a1-a0>Math.PI/2)a1-=Math.PI;while(a1-a0<-Math.PI/2)a1+=Math.PI;
+ const a=a0+(a1-a0)*q,L=Math.hypot(S[1][0]-S[0][0],S[1][1]-S[0][1])/2,m=mix(mix(...S,.5),mix(...T,.5),q);
+ stick([m[0]-Math.cos(a)*L,m[1]-Math.sin(a)*L],[m[0]+Math.cos(a)*L,m[1]+Math.sin(a)*L],col,.62+Math.sin(Math.PI*q)*2.4,{w:.19})}
+function para(X,Y,col,q){if(q<=0)return;const L=Math.hypot(X[1][0]-X[0][0],X[1][1]-X[0][1]),u=[(X[1][0]-X[0][0])/L,(X[1][1]-X[0][1])/L],ext=ez(q*3)*3;
+ [X,Y].forEach(s=>{const cut=(A,k)=>{let e=ext;for(;e>0&&(Math.abs(A[0]+k*u[0]*e)>8.9||Math.abs(A[1]+k*u[1]*e)>4.9);)e-=.05;return[A[0]+k*u[0]*Math.max(0,e),A[1]+k*u[1]*Math.max(0,e)]};dash(cut(s[0],-1),cut(s[1],1),col)});
+ if(q>.3){const n=[-u[1],u[0]],d=(Y[0][0]-X[0][0])*n[0]+(Y[0][1]-X[0][1])*n[1],k=L*(.5+.4*Math.sin((q-.3)/.7*Math.PI*2)),a=[X[0][0]+u[0]*k,X[0][1]+u[1]*k];
+  stick(a,[a[0]+n[0]*d,a[1]+n[1]*d],YEL,.7,{w:.12})}}
+function draw(){
+ g.clearRect(0,0,W,H);labels=[];hits=[];board();
+ if(view==='bh'&&st===0){const up=.25+part(.1,.5)*1.6,k=(poly,c,z=.1)=>prism(poly,z,z+.4,c);
+  k([[-3.4,2],[-1.4,2],[-2.4,3.1]],RED);k([[-3,.6],[-1.6,.6],[-1.6,2],[-3,2]],'#f58a1f');k([[-3,.6],[0,-2.4],[3,.6]],GRN);k([[0,-2.4],[-1.1,-3.6],[0,-3.6]],BLU);k([[0,-2.4],[0,-3.6],[1.1,-3.6]],'#4b6bd8');
+  k([[1.4,.6],[3,.6],[4.6,2.5],[3,2.5]],RED,up);if(p>.5)text('?',3,1.5,up+.5,{f:1.1})}
+ else if(view==='th'&&st===0){const n=48,ring=r=>Array.from({length:n},(_,i)=>[r*Math.cos(i/n*6.2832),r*Math.sin(i/n*6.2832)]);
+  prism(ring(4.8),0,.35,'#25324f');prism(ring(4.4),.35,.45,'#fff8e1',{nosh:1});items.sort((a,b)=>b.d-a.d).forEach(i=>i.f());items=[];
+  const a=.5*Math.cos(p*14)*(1-p)-.35,R=(x,y)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
+  [['B',0,3.7],['N',0,-3.7],['Đ',3.7,0],['T',-3.7,0]].forEach(v=>text(v[0],v[1],v[2],.45,{f:.8,c:'#25324f'}));
+  prism([R(0,3.1),R(-.95,0),R(.95,0)],.9,1.2,RED);prism([R(0,-3.1),R(.95,0),R(-.95,0)],.9,1.2,BLU)}
+ else if(view==='bh'){const T=pts(P.a,P.b,P.t),[A,B,C,E]=T;
+  if(st===1)frame(T,{z:[.25+Math.sin(Math.PI*Math.min(1,p*2))*1.4,.25+Math.sin(Math.PI*Math.max(0,p*2-1))*1.4]});
+  if(st===2){para([A,B],[E,C],RED,p<.5?p*2:1);if(p>.5)para([A,E],[B,C],BLU,p*2-1);frame(T)}
+  if(st===3){frame(T,{len:p>=1});if(p>0)fly([A,B],[E,C],(p-.05)/.4,'#ff8f87');if(p>.5)fly([A,E],[B,C],(p-.52)/.4,'#74b8ff')}
+  if(st===4)frame(T,{len:1})}
+ else if(view==='th'){const T=rho(),[A,B,C,E]=T;
+  if(st===1){para([A,B],[E,C],RED,p<.5?p*2:1);if(p>.5)para([A,E],[B,C],BLU,p*2-1);frame(T)}
+  if(st===2){const sd=[[A,B],[B,C],[C,E],[E,A]],i=Math.min(2,Math.floor(p*3)),q=p>=1?1:(p*3-i)/.75;frame(T,{len:p>=1,c:[RED,RED]});fly(sd[i],sd[i+1],q,YEL)}
+  if(st===3)frame(T,{len:1,c:[RED,RED]});
+  if(st===4){dash(A,C,INK);dash(B,E,INK);frame(T,{c:[RED,RED]});const z=.02+(1-part(.1,.7))*4,r=Math.min(2.2,B[1]*.85);prism([[0,0],[r*1.3,0],[0,r]],z,z+.15,YEL,{al:.85});if(p>=.75){const m=.4;labels.push(()=>{g.strokeStyle=RED;g.lineWidth=3;g.beginPath();[[m,0],[m,m],[0,m]].forEach((v,i)=>{const q=pr(v[0],v[1],z+.15);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.stroke()})}text('O',-.5,-.5,.3,{f:.8})}}
+ else if(view==='bi'){const eq=P.ma===4.5,T=pts(P.ma,4.5,P.mt);frame(T,{len:1,c:eq?[GRN,GRN]:[RED,BLU]});text(eq?'Hình thoi':'Hình bình hành',0,-4.45,.1,{f:1,c:eq?'#0b7a4c':INK})}
+ else Q[st].forEach((q,i)=>{const ox=(i%3-1)*5.9,oy=i<3?2.6:-2.6,po=q[0].map(v=>[v[0]+ox,v[1]+oy]),on=sel.has(i);
+  const col=checked?(q[1]?GRN:'#9aa7bd'):on?YEL:'#5aa7f0',z=on?.8:.05;
+  prism(po,z,z+.5,col,checked&&on!==!!q[1]?{edge:RED,ew:5}:{});hits.push([i,po.map(v=>pr(v[0],v[1],z+.5))]);text('ABCDEF'[i],ox,oy,z+.5,{f:.95})});
+ items.sort((a,b)=>b.d-a.d).forEach(i=>i.f());items=[];labels.forEach(f=>f())}
+const DUR=()=>st===0?2500:view==='th'&&st===4?3500:8000;
+function loop(t){if(p<1){p=still?1:Math.min(1,(t-t0)/DUR());if(p<0)p=0;dirty=true}
+ if(goal){yaw+=(goal[0]-yaw)*.15;pit+=(goal[1]-pit)*.15;if(Math.abs(goal[0]-yaw)+Math.abs(goal[1]-pit)<.004)goal=null;dirty=true}
+ if(dirty){dirty=false;draw()}requestAnimationFrame(loop)}
+const replay=()=>{t0=performance.now();p=0;dirty=true};
+const SL={a:['Cạnh AB',5,8,.5,' cm'],b:['Cạnh AD',3,4.5,.5,' cm'],t:['Góc nghiêng',40,75,1,'°'],s:['Cạnh hình thoi',4,6,.5,' cm'],h:['Độ mở',20,40,1,''],ma:['Cạnh AB',3,8,.5,' cm'],mt:['Góc nghiêng',40,75,1,'°']};
+function ui(){
+ $('nav').innerHTML=Object.keys(V).map(k=>`<button data-v="${k}" aria-pressed="${k===view}">${V[k].n}</button>`).join('');
+ const s=V[view].s,c=s[st],qz=view==='qz';
+ $('steps').hidden=s.length<2;$('steps').innerHTML=s.map((x,i)=>`<button data-s="${i}" aria-pressed="${i===st}">${x[0]}</button>`).join('');
+ $('ttl').textContent=c[1];$('ask').textContent=c[2];$('ans').hidden=true;$('ans').innerHTML=c[3];
+ $('show').textContent=qz?'Kiểm tra':'Xem kết luận';$('again').textContent=qz?'Làm lại':'Chạy lại';$('again').hidden=view==='bi';
+ $('pick').hidden=!qz;pick();
+ const ks=view==='bh'&&st?['a','b','t']:view==='th'&&st?['s','h']:view==='bi'?['ma','mt']:[];
+ $('sl').innerHTML=ks.map(k=>{const x=SL[k];return`<label>${x[0]}<input type="range" id="r-${k}" data-k="${k}" min="${x[1]}" max="${x[2]}" step="${x[3]}" value="${P[k]}"><output>${out(k)}</output></label>`}).join('')}
+const out=k=>k==='h'?'':String(P[k]).replace('.',',')+SL[k][4];
+function pick(){$('pick').innerHTML=[...'ABCDEF'].map((n,i)=>`<button data-i="${i}" aria-pressed="${sel.has(i)}">${n}</button>`).join('');dirty=true}
+function go(v,s){view=v;st=s;sel.clear();checked=false;goal=v==='qz'?[0,1.2]:[-.18,.9];ui();replay()}
+function tog(i){if(checked){checked=false;$('ans').hidden=true}sel.has(i)?sel.delete(i):sel.add(i);pick()}
+$('nav').onclick=e=>{const v=e.target.dataset.v;if(v)go(v,0)};
+$('steps').onclick=e=>{const s=e.target.dataset.s;if(s)go(view,+s)};
+$('pick').onclick=e=>{const i=e.target.dataset.i;if(i)tog(+i)};
+$('again').onclick=()=>view==='qz'?go(view,st):replay();
+$('show').onclick=()=>{if(view==='qz'){if(!sel.size){$('ans').innerHTML='Em hãy chọn ít nhất một hình.';$('ans').hidden=false;return}
+  checked=true;const ok=Q[st].every((q,i)=>!!q[1]===sel.has(i)),nm=st?'hình thoi':'hình bình hành';
+  $('ans').innerHTML=(ok?'Chính xác! Em giỏi lắm.':'Chưa đúng hết. Các hình viền đỏ cần xem lại.')+'<ul>'+Q[st].map((q,i)=>`<li>${'ABCDEF'[i]}: ${q[1]?'là '+nm:'không phải'}, ${q[2]}.</li>`).join('')+'</ul>';$('ans').style.fontSize='16px';dirty=true}else $('ans').style.fontSize='';
+ $('ans').hidden=false};
+$('sl').oninput=e=>{const k=e.target.dataset.k;P[k]=+e.target.value;e.target.nextElementSibling.textContent=out(k);dirty=true};
+$('top').onclick=()=>goal=[0,1.565];$('tilt').onclick=()=>goal=[-.18,.9];
+$('full').onclick=()=>{try{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();r&&r.catch(()=>{})}catch(e){}};
+let dn=null;
+cv.onpointerdown=e=>{dn=[e.clientX,e.clientY,yaw,pit,0];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!dn)return;const x=e.clientX-dn[0],y=e.clientY-dn[1];if(Math.hypot(x,y)>6)dn[4]=1;if(dn[4]){goal=null;yaw=dn[2]+x*.008;pit=Math.max(.4,Math.min(1.565,dn[3]+y*.006));dirty=true}};
+cv.onpointerup=e=>{if(dn&&!dn[4]&&view==='qz'){const r=cv.getBoundingClientRect();for(const[i,q]of hits){path(q);const k=devicePixelRatio||1;if(g.isPointInPath((e.clientX-r.left)*k,(e.clientY-r.top)*k)){tog(i);break}}}dn=null};
+cv.onpointercancel=()=>dn=null;
+const ro=new ResizeObserver(()=>{const k=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*k;cv.height=H*k;g.setTransform(k,0,0,k,0,0);F=Math.min(W/19.6,H/12.2)*D;dirty=true});ro.observe(cv);
+document.fonts&&document.fonts.ready.then(()=>dirty=true);
+ui();replay();requestAnimationFrame(loop);
+}</script></body></html>
